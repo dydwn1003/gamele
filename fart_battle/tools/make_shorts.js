@@ -18,9 +18,10 @@ const FPS = 30, SUB = 2, DUR = 40; // 게임은 60fps 로 진행, 2프레임마�
     // 오프라인 오디오: 모든 예약 시각에 현재 가상 시간을 더함
     window.AudioContext = window.webkitAudioContext = function () { const c = new OfflineAudioContext(2, 48000 * DUR, 48000); c.resume = () => Promise.resolve(); c.suspend = () => Promise.resolve(); window.__actx = c; return c; };
     const off = t => (t || 0) + window.__vt;
-    const S = AudioScheduledSourceNode.prototype, st = S.start, sp = S.stop;
-    S.start = function (w, ...r) { return st.call(this, off(w), ...r); };
-    S.stop = function (w) { return sp.call(this, off(w)); };
+    for (const S of [AudioScheduledSourceNode.prototype, AudioBufferSourceNode.prototype, OscillatorNode.prototype, ConstantSourceNode.prototype]) {
+      if (Object.prototype.hasOwnProperty.call(S, 'start')) { const st = S.start; S.start = function (w, ...r) { return st.call(this, off(w), ...r); }; }
+      if (Object.prototype.hasOwnProperty.call(S, 'stop')) { const sp = S.stop; S.stop = function (w) { return sp.call(this, off(w)); }; }
+    }
     const P = AudioParam.prototype;
     for (const m of ['setValueAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime', 'cancelScheduledValues', 'cancelAndHoldAtTime']) { const o = P[m]; if (o) P[m] = function (...a) { if (m.startsWith('cancel')) a[0] = off(a[0]); else a[1] = off(a[1]); return o.apply(this, a); }; }
     const sta = P.setTargetAtTime; P.setTargetAtTime = function (v, t, c) { return sta.call(this, v, off(t), c); };
