@@ -162,7 +162,7 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
 .record b { font-family: "Jua", sans-serif; font-weight: 400; font-size: 21px; }
 .record .w { color: #7BE85F; } .record .l { color: #FF7B7B; } .record .p { color: #FFE15F; }
 .record i { width: 1px; height: 16px; background: rgba(255,255,255,0.3); }
-#footer-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: env(safe-area-inset-bottom, 0px); width: min(100vw, max(728px, 62vh)); aspect-ratio: 6 / 1; z-index: 60; cursor: pointer; background: #1C1428; overflow: hidden; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#footer-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: content-box; width: min(100vw, max(728px, 62vh)); aspect-ratio: 6 / 1; z-index: 60; cursor: pointer; background: #1C1428; overflow: hidden; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #share-modal { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.62); display: flex; align-items: center; justify-content: center; padding: 16px; }
 #share-modal[hidden] { display: none; }
 .share-box { position: relative; background: var(--panel); border-radius: 24px; padding: 26px 24px 22px; width: min(440px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; color: var(--text); box-shadow: 0 0 0 2px rgba(255,255,255,0.12) inset, 0 20px 50px rgba(0,0,0,0.5); }
@@ -178,7 +178,7 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
 .sh b { font-size: 24px; line-height: 1; }
 .sh { gap: 8px; padding: 16px 4px; font-size: 16px; }
 .share-msg { margin: 0; min-height: 20px; font-size: 14px; color: #7BE85F; text-align: center; }
-#footer-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s; display: block; }
+#footer-banner img { position: absolute; top: 0; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s; display: block; }
 #footer-banner img.on { opacity: 1; }
 .promo { flex-shrink: 0; display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
   background: linear-gradient(90deg, #3B2A5A, #5A2A4A); box-shadow: 0 0 0 2px rgba(255,255,255,0.18) inset, 0 4px 0 #1E142C; color: #fff; font-family: "Noto Sans KR", sans-serif; }
@@ -690,7 +690,9 @@ let ctx = cv.getContext("2d");
 let W = 720, H = 1280, SC = 1, OFF = { x: 0, y: 0 };
 let DPR = 1;
 // 하단 고정 배너 높이만큼 게임 영역을 줄임 (배너가 게임을 가리지 않게)
-function gameVH() { const fb = document.getElementById("footer-banner"); const h = fb ? fb.getBoundingClientRect().height + (innerHeight - (fb.getBoundingClientRect().bottom || innerHeight)) : 0; document.documentElement.style.setProperty("--footH", Math.round(h) + "px"); return Math.max(320, innerHeight - Math.round(h)); }
+// 게임 영역 = 화면 맨 위 ~ 하단 배너 윗변. (카톡 등 앱 안 브라우저는 아래 여백·툴바 높이가 제각각이라 배너 위치로 직접 잼)
+let footTop = 0;
+function gameVH() { const fb = document.getElementById("footer-banner"); const top = fb ? Math.round(fb.getBoundingClientRect().top) : innerHeight; footTop = top; const h = Math.max(0, innerHeight - top); document.documentElement.style.setProperty("--footH", h + "px"); return Math.max(320, top); }
 function resize() {
   const vw = innerWidth, vh = gameVH(); VQ.dprLow = VQ.q <= 0.55;
   W = 720; H = Math.round(720 * vh / vw); H = Math.max(1080, Math.min(1700, H));
@@ -705,6 +707,10 @@ function resize() {
   sideLayout(vw, vh);
 }
 addEventListener("resize", resize);
+if (window.visualViewport) visualViewport.addEventListener("resize", resize);
+addEventListener("orientationchange", () => setTimeout(resize, 300));
+// 앱 안 브라우저는 툴바가 숨거나 나타나도 resize 를 안 보내기도 해서, 배너 위치가 바뀌면 다시 맞춤
+setInterval(() => { const fb = document.getElementById("footer-banner"); if (fb && Math.abs(Math.round(fb.getBoundingClientRect().top) - footTop) > 1) resize(); }, 700);
 resize();
 const TAU = Math.PI * 2;
 function col(hex, a) { if (a === undefined) return hex; const c = hex.replace("#", ""); const r = parseInt(c.substr(0, 2), 16), g = parseInt(c.substr(2, 2), 16), b = parseInt(c.substr(4, 2), 16); return `rgba(${r},${g},${b},${a})`; }
