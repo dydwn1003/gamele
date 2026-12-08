@@ -19,7 +19,7 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
 .btn { width: min(560px, 100%); min-height: 72px; border: 0; border-radius: 18px; font: 800 clamp(20px, 5.4vw, 28px) "Noto Sans KR", sans-serif; cursor: pointer; background: var(--accent); color: #2A1A0C; box-shadow: 0 6px 0 #B8862F; touch-action: manipulation; }
 .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #B8862F; }
 .btn.alt { background: var(--panel2); color: var(--text); box-shadow: 0 6px 0 #2A2138; }
-.btn.ghost { background: rgba(255,255,255,0.08); color: var(--text); box-shadow: none; min-height: 56px; font-size: 18px; }
+.btn.ghost { background: rgba(26,18,38,0.88); color: #FFFFFF; box-shadow: 0 0 0 2px rgba(255,255,255,0.22) inset; min-height: 56px; font-size: 18px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
 .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .btn[disabled] { opacity: 0.45; cursor: default; }
 .small { color: var(--sub); font-size: 14px; text-align: center; margin: 0; }
@@ -100,7 +100,7 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
   <p class="title-sub">뿌앙 리그</p>
   <div class="grow"></div>
   <button class="btn" id="btn-league">혼자 하기 · 리그 도전</button>
-  <div class="on-row" style="width:min(560px,100%)"><button class="btn ghost" id="btn-chars" style="flex:2">내 캐릭터: 뿌앙이</button><button class="btn ghost" id="btn-shop" style="flex:1">상점</button></div>
+  <div class="on-row" style="width:min(560px,100%)"><button class="btn" id="btn-chars" style="flex:2;background:#7B5FE8;color:#fff;box-shadow:0 6px 0 #4A3A9A;font-size:19px">내 캐릭터: 뿌앙이</button><button class="btn" id="btn-shop" style="flex:1;background:#FFB43B;color:#2A1A0C;box-shadow:0 6px 0 #B87A1F;font-size:19px">상점</button></div>
   <button class="btn" id="btn-online" style="background:#5FE8FF;box-shadow:0 6px 0 #2F9AB0">온라인 대전</button>
   <div class="on-row" style="width:min(560px,100%)"><button class="btn" id="btn-run" style="flex:1;background:#FF8FE0;box-shadow:0 6px 0 #B0508F;font-size:19px">뿡 챌린지 런</button><button class="btn" id="btn-fly" style="flex:1;background:#9BE05F;box-shadow:0 6px 0 #5E9A34;font-size:19px">방귀 로켓</button></div>
   <div class="on-row" style="width:min(560px,100%)"><button class="btn ghost" id="btn-sound" style="flex:1">소리 켜짐</button><button class="btn ghost" id="btn-art" style="flex:1">그림체: 투박하게</button></div>
@@ -3911,7 +3911,7 @@ function showTitle() {
   $("title").hidden = false; $("select").hidden = true; $("online").hidden = true; $("chars").hidden = true; $("shop").hidden = true; closeOverlay();
   if (!charUnlocked(Save.char || PLAYER.id)) Save.char = PLAYER.id;
   $("btn-chars").textContent = `내 캐릭터: ${playDef(Save.char || PLAYER.id).name}`;
-  $("btn-shop").textContent = `상점 · ${Save.coins || 0}코인`; $("shop").hidden = true;
+  $("btn-shop").textContent = `상점 · ${Save.coins || 0}`; $("btn-shop").title = "코인"; $("shop").hidden = true;
   $("btn-run").textContent = Save.runBest ? `챌린지 런 (최고 ${Save.runBest}단계)` : "뿡 챌린지 런"; $("btn-fly").textContent = Save.flyBest ? `방귀 로켓 (${Save.flyBest.toFixed(0)}m)` : "방귀 로켓";
   G = newBattle("league", Math.floor(Math.random() * OPPONENTS.length), true);
   $("btn-sound").textContent = Save.sound ? "소리 켜짐" : "소리 꺼짐";
