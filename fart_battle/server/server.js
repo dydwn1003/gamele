@@ -39,7 +39,7 @@ const attr = (t) => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").rep
 // 소유 확인 태그: <head> 바로 다음 맨 앞에 둔다 (검사기가 앞부분만 본다)
 const VERIFY_HEAD = [
   `<meta name="google-site-verification" content="${attr(process.env.GOOGLE_SITE_VERIFICATION || "eYix3gAtNm6Aw6spnfUZEeNXQvyZ-SeTHaM1LJcDGv0")}">`,
-  process.env.NAVER_SITE_VERIFICATION ? `<meta name="naver-site-verification" content="${attr(process.env.NAVER_SITE_VERIFICATION)}">` : "",
+  `<meta name="naver-site-verification" content="${attr(process.env.NAVER_SITE_VERIFICATION || "6e0c008dbb0a138a363cfd9b5d612e96a6352dcf")}">`,
 ].filter(Boolean).join("\n");
 const SEO_HEAD = [
   `<meta name="description" content="${attr(SEO_DESC)}">`,
