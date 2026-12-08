@@ -11,6 +11,6 @@
 | `pc-left.*`  | PC 왼쪽 아래 배너 | 720 × 405 | 16:9 |
 
 - 대결 중에는 어떤 배너도 게임 화면 위에 안 뜹니다 (PC 는 게임 바깥 양옆에만).
-- 움직이는 GIF: 저승사자 키우기 사이트 저장소(dydwn1003/dydwn1003.github.io) 맨 위에 `fart-pc-right.gif`, `fart-pc-left.gif`, `fart-m-title.gif` 로 올리면 자동으로 그 GIF 를 씀 (없거나 실패하면 이 폴더 이미지).
+- 움직이는 GIF: 저승사자 키우기 사이트 `https://dydwn1003.github.io/banner/` 의 `banner_720x960.gif`(PC 오른쪽), `banner_720x405.gif`(PC 왼쪽), `banner_1200x200.gif`(모바일 타이틀·결과)를 씀. 없거나 실패하면 이 폴더 이미지.
 - 용량: 사진 300KB 이하, GIF 1MB 이하 권장 (게임 파일 하나에 들어가서 첫 로딩이 느려짐).
 - 글자는 가운데 80% 안에 (가장자리는 화면에 따라 살짝 잘릴 수 있음).
