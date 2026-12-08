@@ -1684,7 +1684,7 @@ const PROMO = { title: "저승사자 키우기", sub: "방귀 대결 개발자�
 //  pc-left  PC 왼쪽 아래 배너    720×405  (16:9)
 const BANNER_IMG = __BANNERS__;
 function bannerImg(slot, ratio) {
-  const src = BANNER_IMG[slot]; if (!src) return null;
+  const src = BANNER_IMG[slot] || (slot === "m-result" ? BANNER_IMG["m-title"] : null); if (!src) return null; // 결과 화면은 타이틀 띠 배너를 같이 씀
   const a = document.createElement("button"); a.type = "button"; a.className = "banner-img"; a.style.aspectRatio = ratio; a.setAttribute("aria-label", PROMO.title);
   const img = new Image(); img.src = src; img.alt = PROMO.title; a.appendChild(img);
   a.onclick = () => { audioInit(); play("click"); if (PROMO.url) window.open(PROMO.url, "_blank", "noopener"); };
