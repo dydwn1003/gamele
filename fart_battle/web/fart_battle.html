@@ -119,6 +119,24 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
 .record .w { color: #7BE85F; } .record .l { color: #FF7B7B; } .record .p { color: #FFE15F; }
 .record i { width: 1px; height: 16px; background: rgba(255,255,255,0.3); }
 #footer-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: env(safe-area-inset-bottom, 0px); width: min(100vw, max(728px, 62vh)); aspect-ratio: 6 / 1; z-index: 60; cursor: pointer; background: #1C1428; overflow: hidden; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#share-modal { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.62); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#share-modal[hidden] { display: none; }
+.share-box { position: relative; background: var(--panel); border-radius: 24px; padding: 26px 24px 22px; width: min(440px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; color: var(--text); box-shadow: 0 0 0 2px rgba(255,255,255,0.12) inset, 0 20px 50px rgba(0,0,0,0.5); }
+.share-box h2 { margin: 0; font: 400 28px "Jua", sans-serif; color: var(--accent); }
+.share-sub { margin: -6px 0 0; font-size: 14px; color: var(--sub); }
+.share-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.1); color: #fff; font-size: 18px; cursor: pointer; }
+.share-url { display: flex; gap: 8px; }
+.share-url input { flex: 1; min-width: 0; border: 0; border-radius: 12px; padding: 12px; background: rgba(0,0,0,0.3); color: #fff; font: 600 14px "Noto Sans KR", sans-serif; user-select: text; -webkit-user-select: text; }
+.share-copy { border: 0; border-radius: 12px; padding: 0 18px; background: var(--accent); color: #2A1A0C; font: 800 16px "Noto Sans KR", sans-serif; cursor: pointer; }
+.share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.sh { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border: 0; border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; font: 700 14px "Noto Sans KR", sans-serif; text-decoration: none; cursor: pointer; }
+.sh:hover, .share-copy:hover { filter: brightness(1.15); }
+.sh b { font-size: 24px; line-height: 1; }
+.sh.kakao { background: #FEE500; color: #191600; }
+.sh.insta { background: linear-gradient(45deg, #F58529, #DD2A7B 55%, #8134AF); }
+.sh.sys { background: #4A7BFF; }
+.share-msg { margin: 0; min-height: 20px; font-size: 14px; color: #7BE85F; text-align: center; }
+.share-go { display: flex; align-items: center; justify-content: center; text-decoration: none; min-height: 58px; font-size: 20px; }
 #footer-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s; display: block; }
 #footer-banner img.on { opacity: 1; }
 .promo { flex-shrink: 0; display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
@@ -4066,7 +4084,46 @@ function bannerImg(slot, ratio) {
   return a;
 }
 // 홍보 링크: 진짜 <a target=_blank> 로 만들어야 폰(특히 앱 안 브라우저·아이폰)에서도 새 창이 막히지 않음
-function promoTap() { try { audioInit(); play("click"); } catch (e) {} } // 이동은 링크가 직접 함 (preventDefault 안 함)
+// 폰(웹앱): 링크가 바로 사이트를 엶 / PC 웹: 주소 공유 창(카톡·문자·인스타 등)을 띄움
+const IS_PC = !(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+function promoTap(e) { try { audioInit(); play("click"); } catch (err) {} if (IS_PC && e) { e.preventDefault(); openShare(); } }
+function copyShare(t) {
+  const old = () => { const i = document.createElement("textarea"); i.value = t; i.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(i); i.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} i.remove(); return ok; };
+  return navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(() => true, () => old()) : Promise.resolve(old());
+}
+function openShare() {
+  let m = $("share-modal"); if (m) { m.hidden = false; return; }
+  const url = PROMO.url, text = PROMO.title + " - 출근 첫날, 저승사자가 됐다! 같이 해요 👻", enc = encodeURIComponent;
+  m = document.createElement("div"); m.id = "share-modal";
+  m.innerHTML = `<div class="share-box" role="dialog" aria-modal="true" aria-label="${PROMO.title} 공유하기">
+    <button class="share-x" type="button" aria-label="닫기">✕</button>
+    <h2>${PROMO.title} 공유하기</h2><p class="share-sub">카카오톡 · 문자 · 인스타 등으로 친구에게 보내 보세요</p>
+    <div class="share-url"><input readonly value="${url}" aria-label="공유 주소"><button type="button" class="share-copy">복사</button></div>
+    <div class="share-grid">
+      <button type="button" class="sh sys" hidden><b>📤</b>공유하기</button>
+      <button type="button" class="sh kakao"><b>💬</b>카카오톡</button>
+      <button type="button" class="sh insta"><b>📷</b>인스타그램</button>
+      <a class="sh sms" href="sms:?&body=${enc(text + " " + url)}"><b>✉️</b>문자</a>
+      <a class="sh" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}"><b>📘</b>페이스북</a>
+      <a class="sh" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}"><b>𝕏</b>X</a>
+      <a class="sh" target="_blank" rel="noopener" href="https://social-plugins.line.me/lineit/share?url=${enc(url)}"><b>🟢</b>라인</a>
+    </div>
+    <p class="share-msg" aria-live="polite"></p>
+    <a class="btn share-go" target="_blank" rel="noopener" href="${url}">사이트 바로 가기 ›</a></div>`;
+  document.body.appendChild(m);
+  const msg = m.querySelector(".share-msg"), say = t => { msg.textContent = t; };
+  const copy = then => copyShare(url).then(ok => { if (ok) say(then); else { const i = m.querySelector("input"); i.focus(); i.select(); say("주소를 선택해 두었어요. Ctrl+C 로 복사해 주세요"); } });
+  const close = () => { m.hidden = true; say(""); };
+  m.onclick = e => { if (e.target === m) close(); };
+  m.querySelector(".share-x").onclick = close;
+  addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden) close(); });
+  m.querySelector(".share-copy").onclick = () => copy("주소를 복사했어요! 원하는 곳에 붙여 넣으세요");
+  m.querySelector(".kakao").onclick = () => copy("주소를 복사했어요! 카카오톡 대화방에 붙여 넣어 보내세요");
+  m.querySelector(".insta").onclick = () => copy("주소를 복사했어요! 인스타 DM·스토리 링크에 붙여 넣으세요");
+  const sys = m.querySelector(".sys"), data = { title: PROMO.title, text, url };
+  if (navigator.share && (!navigator.canShare || navigator.canShare(data))) { sys.hidden = false; sys.onclick = () => navigator.share(data).catch(e => { if (e && e.name !== "AbortError") copy("이 화면에선 공유 창을 못 띄워서 주소를 복사했어요"); }); }
+  m.querySelectorAll("a.sh").forEach(a => a.addEventListener("click", () => { if (a.classList.contains("sms")) say("문자 앱이 없는 PC라면 복사 버튼을 써 주세요"); }));
+}
 function promoLink() { const a = document.createElement("a"); a.href = PROMO.url; a.target = "_blank"; a.rel = "noopener"; a.onclick = promoTap; a.style.touchAction = "manipulation"; return a; }
 const REAPER_SVG = `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M50 6 Q60 18 48 26" fill="none" stroke="#C9CDD8" stroke-width="4" stroke-linecap="round"/><line x1="48" y1="8" x2="44" y2="58" stroke="#8A6A4A" stroke-width="4" stroke-linecap="round"/><path d="M14 58 Q10 30 22 18 Q32 8 42 18 Q50 30 46 58 Z" fill="#2A2238"/><ellipse cx="31" cy="30" rx="10" ry="11" fill="#F4F0FF"/><circle cx="27" cy="29" r="2.4" fill="#1A1A1A"/><circle cx="35" cy="29" r="2.4" fill="#1A1A1A"/><path d="M28 35 Q31 37 34 35" fill="none" stroke="#1A1A1A" stroke-width="1.6" stroke-linecap="round"/><circle cx="25" cy="33" r="2" fill="#FF9FC0" opacity=".7"/><circle cx="37" cy="33" r="2" fill="#FF9FC0" opacity=".7"/></svg>`;
 function promoEl(slot) {
