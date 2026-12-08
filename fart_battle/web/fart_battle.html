@@ -131,15 +131,12 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
 .share-url { display: flex; gap: 8px; }
 .share-url input { flex: 1; min-width: 0; border: 0; border-radius: 12px; padding: 12px; background: rgba(0,0,0,0.3); color: #fff; font: 600 14px "Noto Sans KR", sans-serif; user-select: text; -webkit-user-select: text; }
 .share-copy { border: 0; border-radius: 12px; padding: 0 18px; background: var(--accent); color: #2A1A0C; font: 800 16px "Noto Sans KR", sans-serif; cursor: pointer; }
-.share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sh { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border: 0; border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; font: 700 14px "Noto Sans KR", sans-serif; text-decoration: none; cursor: pointer; }
 .sh:hover, .share-copy:hover { filter: brightness(1.15); }
 .sh b { font-size: 24px; line-height: 1; }
-.sh.kakao { background: #FEE500; color: #191600; }
-.sh.insta { background: linear-gradient(45deg, #F58529, #DD2A7B 55%, #8134AF); }
-.sh.sys { background: #4A7BFF; }
+.sh { gap: 8px; padding: 16px 4px; font-size: 16px; }
 .share-msg { margin: 0; min-height: 20px; font-size: 14px; color: #7BE85F; text-align: center; }
-.share-go { display: flex; align-items: center; justify-content: center; text-decoration: none; min-height: 58px; font-size: 20px; }
 #footer-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s; display: block; }
 #footer-banner img.on { opacity: 1; }
 .promo { flex-shrink: 0; display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
@@ -4107,19 +4104,13 @@ function openShare() {
   m = document.createElement("div"); m.id = "share-modal";
   m.innerHTML = `<div class="share-box" role="dialog" aria-modal="true" aria-label="${PROMO.title} 공유하기">
     <button class="share-x" type="button" aria-label="닫기">✕</button>
-    <h2>${PROMO.title} 공유하기</h2><p class="share-sub">카카오톡 · 문자 · 인스타 등으로 친구에게 보내 보세요</p>
-    <div class="share-url"><input readonly value="${url}" aria-label="공유 주소"><button type="button" class="share-copy">복사</button></div>
+    <h2>${PROMO.title} 공유하기</h2><p class="share-sub">링크를 복사해서 카카오톡 · 인스타그램으로 보내 보세요</p>
+    <div class="share-url"><input readonly value="${url}" aria-label="공유 주소"><button type="button" class="share-copy">링크 복사</button></div>
     <div class="share-grid">
-      <button type="button" class="sh sys" hidden><b>📤</b>공유하기</button>
-      <button type="button" class="sh kakao"><b>💬</b>카카오톡</button>
-      <button type="button" class="sh insta"><b>📷</b>인스타그램</button>
-      <a class="sh sms" href="sms:?&body=${enc(text + " " + url)}"><b>✉️</b>문자</a>
-      <a class="sh" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}"><b>📘</b>페이스북</a>
-      <a class="sh" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}"><b>𝕏</b>X</a>
-      <a class="sh" target="_blank" rel="noopener" href="https://social-plugins.line.me/lineit/share?url=${enc(url)}"><b>🟢</b>라인</a>
+      <button type="button" class="sh kakao"><svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#FEE500"/><path d="M24 11C15.7 11 9 16.3 9 22.8c0 4.2 2.8 7.9 7 10l-1.4 5.3c-.1.5.4.9.8.6l6.2-4.1c.8.1 1.6.2 2.4.2 8.3 0 15-5.3 15-11.8S32.3 11 24 11z" fill="#3C1E1E"/><text x="24" y="25.6" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="7.6" fill="#FEE500">TALK</text></svg>카카오톡</button>
+      <button type="button" class="sh insta"><svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><defs><radialGradient id="igg" cx="0.3" cy="1.07" r="1.2"><stop offset="0" stop-color="#FDF497"/><stop offset="0.1" stop-color="#FDF497"/><stop offset="0.5" stop-color="#FD5949"/><stop offset="0.68" stop-color="#D6249F"/><stop offset="1" stop-color="#285AEB"/></radialGradient></defs><rect width="48" height="48" rx="12" fill="url(#igg)"/><rect x="11" y="11" width="26" height="26" rx="8" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="6.2" fill="none" stroke="#fff" stroke-width="3"/><circle cx="31.6" cy="16.4" r="1.9" fill="#fff"/></svg>인스타그램</button>
     </div>
-    <p class="share-msg" aria-live="polite"></p>
-    <a class="btn share-go" target="_blank" rel="noopener" href="${url}">사이트 바로 가기 ›</a></div>`;
+    <p class="share-msg" aria-live="polite"></p></div>`;
   document.body.appendChild(m);
   const msg = m.querySelector(".share-msg"), say = t => { msg.textContent = t; };
   const copy = then => copyShare(url).then(ok => { if (ok) say(then); else { const i = m.querySelector("input"); i.focus(); i.select(); say("주소를 선택해 두었어요. Ctrl+C 로 복사해 주세요"); } });
@@ -4130,9 +4121,6 @@ function openShare() {
   m.querySelector(".share-copy").onclick = () => copy("주소를 복사했어요! 원하는 곳에 붙여 넣으세요");
   m.querySelector(".kakao").onclick = () => copy("주소를 복사했어요! 카카오톡 대화방에 붙여 넣어 보내세요");
   m.querySelector(".insta").onclick = () => copy("주소를 복사했어요! 인스타 DM·스토리 링크에 붙여 넣으세요");
-  const sys = m.querySelector(".sys"), data = { title: PROMO.title, text, url };
-  if (navigator.share && (!navigator.canShare || navigator.canShare(data))) { sys.hidden = false; sys.onclick = () => navigator.share(data).catch(e => { if (e && e.name !== "AbortError") copy("이 화면에선 공유 창을 못 띄워서 주소를 복사했어요"); }); }
-  m.querySelectorAll("a.sh").forEach(a => a.addEventListener("click", () => { if (a.classList.contains("sms")) say("문자 앱이 없는 PC라면 복사 버튼을 써 주세요"); }));
 }
 function promoLink() { const a = document.createElement("a"); a.href = PROMO.url; a.target = "_blank"; a.rel = "noopener"; a.onclick = promoTap; a.style.touchAction = "manipulation"; return a; }
 const REAPER_SVG = `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M50 6 Q60 18 48 26" fill="none" stroke="#C9CDD8" stroke-width="4" stroke-linecap="round"/><line x1="48" y1="8" x2="44" y2="58" stroke="#8A6A4A" stroke-width="4" stroke-linecap="round"/><path d="M14 58 Q10 30 22 18 Q32 8 42 18 Q50 30 46 58 Z" fill="#2A2238"/><ellipse cx="31" cy="30" rx="10" ry="11" fill="#F4F0FF"/><circle cx="27" cy="29" r="2.4" fill="#1A1A1A"/><circle cx="35" cy="29" r="2.4" fill="#1A1A1A"/><path d="M28 35 Q31 37 34 35" fill="none" stroke="#1A1A1A" stroke-width="1.6" stroke-linecap="round"/><circle cx="25" cy="33" r="2" fill="#FF9FC0" opacity=".7"/><circle cx="37" cy="33" r="2" fill="#FF9FC0" opacity=".7"/></svg>`;
