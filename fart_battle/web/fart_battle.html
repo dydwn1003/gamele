@@ -107,6 +107,9 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
 .side-stats span { font-size: 12px; color: var(--sub); }
 .banner-img { display: block; flex-shrink: 0; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; cursor: pointer; background: #221A2E; box-shadow: 0 0 0 2px rgba(255,255,255,0.15) inset; }
 .banner-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.banner-img.rot { position: relative; }
+.banner-img.rot img { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+.banner-img.rot img.on { opacity: 1; }
 .promo-big { background: linear-gradient(160deg, #3B2A5A, #5A2A4A); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; box-shadow: 0 0 0 2px rgba(255,255,255,0.15) inset; }
 .promo-big svg { width: 140px; height: 140px; animation: floaty 3s ease-in-out infinite; }
 @keyframes floaty { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
@@ -4081,6 +4084,13 @@ function bannerImg(slot, ratio) {
   const chain = (url && location.protocol !== "file:" ? url.slice() : []).concat(src ? [src] : []);
   const next = () => { const u = chain.shift(); if (u) img.src = u; else a.remove(); };
   img.onerror = next; next();
+  // 같은 자리에 사진이 더 있으면 (예: pc-left-2.jpg) 6초마다 부드럽게 번갈아
+  const more = [2, 3, 4, 5].map(n => BANNER_IMG[slot + "-" + n]).filter(Boolean);
+  if (more.length) {
+    a.classList.add("rot"); img.classList.add("on");
+    for (const u of more) { const im = new Image(); im.alt = PROMO.title; im.src = u; a.appendChild(im); }
+    let k = 0; setInterval(() => { const ims = a.querySelectorAll("img"); if (ims.length < 2) return; ims[k % ims.length].classList.remove("on"); k = (k + 1) % ims.length; ims[k].classList.add("on"); }, 6000);
+  }
   return a;
 }
 // 홍보 링크: 진짜 <a target=_blank> 로 만들어야 폰(특히 앱 안 브라우저·아이폰)에서도 새 창이 막히지 않음
