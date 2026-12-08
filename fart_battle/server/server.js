@@ -54,7 +54,7 @@ const SEO_HEAD = [
   `<meta name="twitter:title" content="${attr(SEO_TITLE)}">`,
   `<meta name="twitter:description" content="${attr(SEO_DESC)}">`,
   `<meta name="twitter:image" content="${SITE}/og.png">`,
-  process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${attr(process.env.GOOGLE_SITE_VERIFICATION)}">` : "",
+  `<meta name="google-site-verification" content="${attr(process.env.GOOGLE_SITE_VERIFICATION || "eYix3gAtNm6Aw6spnfUZEeNXQvyZ-SeTHaM1LJcDGv0")}">`,
   process.env.NAVER_SITE_VERIFICATION ? `<meta name="naver-site-verification" content="${attr(process.env.NAVER_SITE_VERIFICATION)}">` : "",
   `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "VideoGame", name: "방귀 대결", alternateName: ["방귀대결", "방구 대결"], url: SITE + "/", image: SITE + "/og.png", description: SEO_DESC, inLanguage: "ko", genre: ["캐주얼", "대전", "파티 게임"], gamePlatform: ["웹 브라우저", "모바일", "PC"], applicationCategory: "Game", playMode: ["SinglePlayer", "MultiPlayer"], offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }).replace(/</g, "\\u003c")}</script>`,
 ].filter(Boolean).join("\n");
