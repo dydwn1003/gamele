@@ -16,10 +16,19 @@ const RELAY_DELAY_MS = Number(process.env.RELAY_DELAY_MS) || 0; // 테스트용:
 const FIGHTERS = ["puang", "kid", "grandma", "muscle", "pig", "doctor", "king", "penguin", "ninja", "polar", "lava_boar", "fire_bear", "legend"];
 
 const MANIFEST = JSON.stringify({
-  name: "방귀 대결", short_name: "방귀 대결", start_url: "/", display: "standalone", orientation: "portrait",
-  background_color: "#2A2138", theme_color: "#2A2138",
-  icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+  id: "/", name: "방귀 대결", short_name: "방귀 대결", description: "방귀 빔으로 밀어내는 대결 게임", start_url: "/?app=1", scope: "/", display: "standalone", orientation: "portrait",
+  background_color: "#2A2138", theme_color: "#2A2138", lang: "ko",
+  icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png" }, { src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
 });
+// 앱 설치용: 서비스 워커(네트워크 우선, 끊기면 마지막으로 받은 게임 페이지) + PNG 아이콘
+const SW = `const C = "fart-v1";
+self.addEventListener("install", e => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e => {
+  const r = e.request; if (r.method !== "GET" || new URL(r.url).origin !== location.origin || r.url.includes("/api/")) return;
+  if (r.mode === "navigate") e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(C).then(c => c.put("/", cp)); return res; }).catch(() => caches.match("/")));
+});`;
+const PNG = {}; for (const n of [192, 512]) { try { PNG[n] = fs.readFileSync(path.join(__dirname, "icons", "icon-" + n + ".png")); } catch (e) {} }
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#2A2138"/><circle cx="54" cy="70" r="30" fill="#6B5A70"/><circle cx="80" cy="66" r="22" fill="#7A6A80"/><circle cx="104" cy="60" r="14" fill="#C8F07A"/><circle cx="114" cy="48" r="9" fill="#C8F07A"/><circle cx="40" cy="64" r="4" fill="#1A1A1A"/><circle cx="26" cy="74" r="7" fill="#FF8FB8"/></svg>`;
 
 // ───── HTTP ─────
@@ -29,10 +38,13 @@ const server = http.createServer((req, res) => {
     fs.readFile(PAGE, (err, buf) => {
       if (err) { res.writeHead(500, { "content-type": "text/plain; charset=utf-8" }); res.end("게임 페이지를 찾을 수 없어요: " + PAGE); return; }
       // 홈 화면에 추가했을 때 앱처럼 열리도록 manifest 연결
-      const html = "<!doctype html>\n<html lang=\"ko\">\n" + buf.toString("utf8").replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/icon.svg\">\n<meta name=\"theme-color\" content=\"#2A2138\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">");
+      const html = "<!doctype html>\n<html lang=\"ko\">\n" + buf.toString("utf8").replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/icon.svg\">\n<link rel=\"apple-touch-icon\" href=\"/icon-192.png\">\n<meta name=\"apple-mobile-web-app-title\" content=\"방귀 대결\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"theme-color\" content=\"#2A2138\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">");
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }); res.end(html);
     });
   } else if (url === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json" }); res.end(MANIFEST); }
+  else if (url === "/sw.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" }); res.end(SW); }
+  else if ((url === "/icon-192.png" || url === "/icon-512.png") && PNG[url.match(/\d+/)[0]]) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); res.end(PNG[url.match(/\d+/)[0]]); }
+  else if (url === "/apple-touch-icon.png" && PNG[192]) { res.writeHead(200, { "content-type": "image/png" }); res.end(PNG[192]); }
   else if (url === "/icon.svg") { res.writeHead(200, { "content-type": "image/svg+xml" }); res.end(ICON); }
   else if (url === "/api/fly/top" && req.method === "GET") flyTop(req, res);
   else if (url === "/api/fly" && req.method === "POST") flyPost(req, res);

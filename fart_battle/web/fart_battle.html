@@ -124,6 +124,8 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
 .rank-list .rk { width: 32px; text-align: center; font: 400 20px "Jua", sans-serif; color: var(--sub); flex: none; }
 .rank-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .rank-list b { font: 400 20px "Jua", sans-serif; color: #FFE98A; }
+.inst { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.5; }
+.inst .ik { display: inline-block; padding: 0 6px; border-radius: 6px; background: rgba(255,255,255,0.12); }
 .wr-note { text-align: center; margin: 0; font-size: 15px; line-height: 1.6; }
 .wr-msg textarea { width: 100%; box-sizing: border-box; resize: none; border: 0; border-radius: 12px; padding: 10px 12px; background: rgba(0,0,0,0.3); color: #EDE8F6; font: 500 13px/1.5 "Noto Sans KR", sans-serif; user-select: text; -webkit-user-select: text; }
 .on-room .btn { width: auto; min-height: 48px; padding: 0 18px; font-size: 18px; flex: none; }
@@ -231,7 +233,7 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
   <div class="on-row" style="width:min(560px,100%)"><button class="btn" id="btn-run" style="flex:1;background:#FF8FE0;box-shadow:0 6px 0 #B0508F;font-size:19px">뿡 챌린지 런</button><button class="btn" id="btn-fly" style="flex:1;background:#9BE05F;box-shadow:0 6px 0 #5E9A34;font-size:19px">방귀 로켓</button></div>
   <div class="on-row" style="width:min(560px,100%)"><button class="btn ghost" id="btn-sound" style="flex:1">소리 켜짐</button><button class="btn ghost" id="btn-art" style="flex:1">그림체: 투박하게</button></div>
   <div id="record" class="record"></div>
-  <button class="btn ghost" id="btn-credits" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">소리 출처</button>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="btn-install" style="min-height:36px;font-size:13px;width:auto;padding:0 14px;color:#FFE98A" hidden>📲 앱으로 저장</button><button class="btn ghost" id="btn-credits" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">소리 출처</button></div>
 </div>
 
 <div id="select" class="screen" hidden>
@@ -4328,6 +4330,30 @@ function sideStats() {
   el.innerHTML = items.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
 }
 setInterval(sideStats, 1500); sideStats();
+// ───── 앱으로 저장 (홈 화면에 설치) — 게임 주소에서만. 브라우저마다 방법이 달라 안내를 따로 보여줌 ─────
+let installEvt = null;
+const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+function refreshInstallBtn() { const b = $("btn-install"); if (b) b.hidden = isStandalone() || !rankOK(); }
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; refreshInstallBtn(); });
+addEventListener("appinstalled", () => { installEvt = null; refreshInstallBtn(); });
+if (rankOK() && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+refreshInstallBtn();
+$("btn-install").onclick = () => {
+  audioInit(); play("click");
+  if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; }); return; }
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const kakao = /KAKAOTALK/i.test(ua), samsung = /SamsungBrowser/i.test(ua), android = /Android/i.test(ua), insta = /Instagram|FBAN|FBAV|NAVER|Line\//i.test(ua);
+  let how, btns = [["닫기", "alt", () => closeOverlay()]];
+  if (kakao || insta) {
+    how = `<p>${kakao ? "카카오톡" : "이 앱"} 안에서는 홈 화면에 저장할 수 없어요.</p><p><b>${ios ? "사파리" : "크롬·삼성 인터넷"}</b>으로 연 다음 <b>📲 앱으로 저장</b>을 다시 눌러 주세요.</p>`;
+    if (kakao) btns.unshift(["다른 브라우저로 열기", "", () => { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.origin + "/"); }]);
+    else how += `<p class="muted">오른쪽 위 ⋯ 메뉴 → 「다른 브라우저로 열기」</p>`;
+  } else if (ios) how = `<ol class="inst"><li>화면 아래(또는 위) <b>공유 버튼</b> <span class="ik">⬆︎</span> 을 눌러요</li><li><b>「홈 화면에 추가」</b>를 골라요</li><li>오른쪽 위 <b>추가</b> → 홈 화면에 방귀 대결 아이콘이 생겨요!</li></ol>`;
+  else if (samsung) how = `<ol class="inst"><li>화면 아래 <b>≡ 메뉴</b>를 눌러요</li><li><b>「현재 페이지 추가」</b> → <b>「홈 화면」</b>을 골라요</li><li>홈 화면에 방귀 대결 아이콘이 생겨요!</li></ol>`;
+  else if (android) how = `<ol class="inst"><li>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요</li><li><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 골라요</li><li>홈 화면에 방귀 대결 아이콘이 생겨요!</li></ol>`;
+  else how = `<ol class="inst"><li>주소창 오른쪽 <b>설치 아이콘</b>(모니터에 ↓ 모양)을 눌러요</li><li>없으면 <b>⋮ 메뉴 → 「방귀 대결 설치」</b> 또는 「저장 및 공유 → 앱 설치」</li></ol>`;
+  openOverlay(`<h2>📲 앱으로 저장하기</h2>${how}<p class="muted">저장하면 주소창 없이 전체 화면으로 열리고, 어느 폰에서든 화면이 똑같이 나와요.</p>`, btns);
+};
 $("btn-credits").onclick = () => openOverlay(`<h2>소리 출처</h2><p class="muted">방귀 소리는 Wikimedia Commons 의 녹음을 잘라 음량을 맞춘 것이에요. (CC BY-SA 는 같은 조건으로 재배포)</p>
   <p>Flatus.wav, Flatulence.wav — JohnSumisu (CC BY-SA 3.0)</p><p>Menselijke wind.ogg — BeatsByDrProcolHarum (CC BY-SA 4.0)</p><p>Flatulence de Clément.ogg — Clémentgirardotconstand (CC BY-SA 4.0)</p><p>Frt755 1.ogg — Horst Frank (CC BY-SA 3.0)</p><p>Wet fart tummy rumbles.ogg — natalie (퍼블릭 도메인)</p>`, [["닫기", "", () => closeOverlay()]]);
 $("btn-shop").onclick = () => { audioInit(); play("click"); showShop(); };
@@ -4765,14 +4791,15 @@ function updateFly(g, dt) {
 }
 function flyDone(g) {
   const F = g.fly; if (F.phase === "done") return; F.phase = "done";
-  // 코인: 거리 5m 마다 1코인 + 신기록이면 (새 기록 - 기존 기록) m 만큼 추가
-  const m = F.x / PXM, best = Save.flyBest || 0, rec = m > best, base = Math.floor(m / FLY_COIN_M), bonus = rec ? Math.floor(m - best) : 0, coins = base + bonus;
+  // 코인: 내 최고 기록을 넘었을 때만! 거리 5m 마다 1코인 + 신기록 보너스 (새 기록 - 기존 기록) m. 기록보다 낮으면 0
+  const m = F.x / PXM, best = Save.flyBest || 0, rec = m > best, base = rec ? Math.floor(m / FLY_COIN_M) : 0, bonus = rec ? Math.floor(m - best) : 0, coins = base + bonus;
   if (rec) Save.flyBest = m; Save.coins = (Save.coins || 0) + coins; writeSave(); play(rec ? "win" : "click");
-  const coinHtml = `<p class="coin">+${coins} 코인</p><p class="muted" style="text-align:center;margin-top:-6px">거리 ${base}${bonus ? ` + 신기록 보너스 ${bonus} (기존 ${best.toFixed(1)}m → ${m.toFixed(1)}m)` : ""} · 보유 ${Save.coins}</p>`;
+  const coinHtml = rec ? `<p class="coin">+${coins} 코인</p><p class="muted" style="text-align:center;margin-top:-6px">거리 ${base} + 신기록 보너스 ${bonus} (기존 ${best.toFixed(1)}m → ${m.toFixed(1)}m) · 보유 ${Save.coins}</p>`
+    : `<p class="muted" style="text-align:center">코인은 내 최고 기록(${best.toFixed(1)}m)을 넘으면 받아요! 앞으로 ${(best - m + 0.1).toFixed(1)}m 더!</p>`;
   const rankHtml = rankOK() ? `<p class="fly-rank" id="fly-rank">랭킹 불러오는 중…</p>` : "";
   setTimeout(() => {
     openOverlay(`<h2>${m.toFixed(1)}m!</h2><p style="text-align:center">${rec ? '<span class="good">새 기록!</span>' : `최고 기록 ${best.toFixed(1)}m`} · 최고 높이 ${(F.maxH / PXM).toFixed(1)}m</p>${coinHtml}${rankHtml}`, [["다시 날리기", "", () => startFly()], ["🏆 랭킹 보기", "alt", () => showFlyRank()], ["메뉴로", "alt", () => showTitle()]], true);
-    if (rankOK()) flyRankApi("POST", { id: myPid(), name: Save.nick || "뿡뿡이", m: Save.flyBest }).then(b => { const el = $("fly-rank"); if (el && b && b.rank) el.innerHTML = `🏆 전체 <b>${b.rank}위</b> / ${b.total}명 · 내 최고 ${b.best.toFixed(1)}m`; }).catch(() => { const el = $("fly-rank"); if (el) el.textContent = "랭킹 서버에 연결하지 못했어요"; });
+    if (rankOK()) flyRankApi("POST", { id: myPid(), name: Save.nick || "뿡뿡이", m: Save.flyBest }).catch(() => flyRankApi("GET")).then(b => { const el = $("fly-rank"); if (el && b && b.rank) el.innerHTML = `🏆 전체 <b>${b.rank}위</b> / ${b.total}명 · 내 최고 ${b.best.toFixed(1)}m`; }).catch(() => { const el = $("fly-rank"); if (el) el.textContent = "랭킹 서버에 연결하지 못했어요"; });
   }, 600);
 }
 // ───── 방귀 로켓 랭킹 (게임 서버에 최고 기록 저장) ─────
