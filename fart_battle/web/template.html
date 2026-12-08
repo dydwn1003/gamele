@@ -84,6 +84,21 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
 .on-room b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
 .on-room .btn { width: auto; min-height: 48px; padding: 0 18px; font-size: 18px; flex: none; }
 .qr { display: flex; justify-content: center; } .qr img { width: 180px; height: 180px; image-rendering: pixelated; border-radius: 12px; background: #fff; padding: 8px; }
+#title { overflow-y: auto; }
+@media (max-height: 740px) {
+  #title { gap: 9px; padding-top: max(16px, env(safe-area-inset-top, 0px)); }
+  #title .title-logo { font-size: clamp(44px, 13vw, 64px); } #title .title-sub { font-size: 22px; margin-top: -4px; }
+  #title .btn { min-height: 54px; font-size: 18px !important; }
+  #title .promo svg { width: 42px; height: 42px; } #title .promo-t b { font-size: 18px; }
+}
+.promo { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
+  background: linear-gradient(90deg, #3B2A5A, #5A2A4A); box-shadow: 0 0 0 2px rgba(255,255,255,0.18) inset, 0 4px 0 #1E142C; color: #fff; font-family: "Noto Sans KR", sans-serif; }
+.promo:active { transform: translateY(2px); }
+.promo svg { flex: none; background: rgba(255,255,255,0.08); border-radius: 12px; }
+.promo-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.promo-t b { font-family: "Jua", sans-serif; font-weight: 400; font-size: 21px; color: #FFE98A; }
+.promo-t small { font-size: 13px; color: #E8DFF8; }
+.promo-go { flex: none; background: #FFD25F; color: #2A1A0C; font-weight: 800; font-size: 14px; border-radius: 10px; padding: 6px 10px; }
 .code { font: 800 44px "Noto Sans KR", sans-serif; letter-spacing: 8px; text-align: center; color: var(--accent); }
 #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .panel { background: var(--panel); border-radius: 26px; padding: 24px; width: min(600px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; max-height: 90vh; overflow-y: auto; }
@@ -105,6 +120,7 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
   <div class="on-row" style="width:min(560px,100%)"><button class="btn" id="btn-run" style="flex:1;background:#FF8FE0;box-shadow:0 6px 0 #B0508F;font-size:19px">뿡 챌린지 런</button><button class="btn" id="btn-fly" style="flex:1;background:#9BE05F;box-shadow:0 6px 0 #5E9A34;font-size:19px">방귀 로켓</button></div>
   <div class="on-row" style="width:min(560px,100%)"><button class="btn ghost" id="btn-sound" style="flex:1">소리 켜짐</button><button class="btn ghost" id="btn-art" style="flex:1">그림체: 투박하게</button></div>
   <p class="small" id="record"></p>
+  <div id="promo-title" style="width:min(560px,100%)"></div>
   <button class="btn ghost" id="btn-credits" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">소리 출처</button>
 </div>
 
@@ -1605,9 +1621,19 @@ cv.addEventListener("contextmenu", e => e.preventDefault());
 const $ = id => document.getElementById(id);
 function overlayOpen() { return !$("overlay").hidden; }
 function closeOverlay() { $("overlay").hidden = true; $("panel").innerHTML = ""; }
-function openOverlay(html, buttons) {
+// ───── 내 다른 게임 홍보 배너 (광고 아님) — 주소가 생기면 url 에 넣기 ─────
+const PROMO = { title: "저승사자 키우기", sub: "방귀 대결 개발자의 다른 게임", url: "" };
+const REAPER_SVG = `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M50 6 Q60 18 48 26" fill="none" stroke="#C9CDD8" stroke-width="4" stroke-linecap="round"/><line x1="48" y1="8" x2="44" y2="58" stroke="#8A6A4A" stroke-width="4" stroke-linecap="round"/><path d="M14 58 Q10 30 22 18 Q32 8 42 18 Q50 30 46 58 Z" fill="#2A2238"/><ellipse cx="31" cy="30" rx="10" ry="11" fill="#F4F0FF"/><circle cx="27" cy="29" r="2.4" fill="#1A1A1A"/><circle cx="35" cy="29" r="2.4" fill="#1A1A1A"/><path d="M28 35 Q31 37 34 35" fill="none" stroke="#1A1A1A" stroke-width="1.6" stroke-linecap="round"/><circle cx="25" cy="33" r="2" fill="#FF9FC0" opacity=".7"/><circle cx="37" cy="33" r="2" fill="#FF9FC0" opacity=".7"/></svg>`;
+function promoEl() {
+  const a = document.createElement("button"); a.className = "promo"; a.type = "button";
+  a.innerHTML = `${REAPER_SVG}<span class="promo-t"><b>${PROMO.title}</b><small>${PROMO.sub}</small></span><span class="promo-go">해보기 ›</span>`;
+  a.onclick = () => { audioInit(); play("click"); if (PROMO.url) window.open(PROMO.url, "_blank", "noopener"); else { a.querySelector("small").textContent = "곧 공개돼요! 기대해 주세요 👻"; } };
+  return a;
+}
+function openOverlay(html, buttons, promo) {
   const p = $("panel"); p.innerHTML = html;
   for (const [label, cls, fn] of buttons) { const b = document.createElement("button"); b.className = "btn " + (cls || ""); b.textContent = label; b.onclick = () => { audioInit(); play("click"); fn(); }; p.appendChild(b); }
+  if (promo) p.appendChild(promoEl());
   $("overlay").hidden = false;
 }
 function showTitle() {
@@ -1724,6 +1750,7 @@ $("shop-back").onclick = () => { play("click"); showTitle(); };
 function applyArt() { ART.rough = false; $("btn-art").hidden = true; return; $("btn-art").textContent = ART.rough ? "그림체: 투박하게" : "그림체: 부드럽게"; }
 $("btn-art").onclick = () => { audioInit(); play("click"); Save.art = ART.rough ? "smooth" : "rough"; writeSave(); applyArt(); };
 applyArt();
+$("promo-title").appendChild(promoEl());
 $("btn-credits").onclick = () => openOverlay(`<h2>소리 출처</h2><p class="muted">방귀 소리는 Wikimedia Commons 의 녹음을 잘라 음량을 맞춘 것이에요. (CC BY-SA 는 같은 조건으로 재배포)</p>
   <p>Flatus.wav, Flatulence.wav — JohnSumisu (CC BY-SA 3.0)</p><p>Menselijke wind.ogg — BeatsByDrProcolHarum (CC BY-SA 4.0)</p><p>Flatulence de Clément.ogg — Clémentgirardotconstand (CC BY-SA 4.0)</p><p>Frt755 1.ogg — Horst Frank (CC BY-SA 3.0)</p><p>Wet fart tummy rumbles.ogg — natalie (퍼블릭 도메인)</p>`, [["닫기", "", () => closeOverlay()]]);
 $("btn-shop").onclick = () => { audioInit(); play("click"); showShop(); };
@@ -1778,7 +1805,7 @@ function showResult(g) {
   btns.push(["메뉴로", "alt", () => g.mode === "versus" ? showTitle() : showSelect()]);
   if (g.mode === "versus") btns.splice(btns.length - 1, 0, ["캐릭터 다시 고르기", "alt", () => showChars("vs1")]);
   play(won || g.mode === "versus" ? "win" : "lose");
-  openOverlay(html, btns);
+  openOverlay(html, btns, true);
 }
 $("btn-league").onclick = () => { audioInit(); play("medium"); showSelect(); };
 $("btn-sound").onclick = () => { audioInit(); Save.sound = !Save.sound; writeSave(); $("btn-sound").textContent = Save.sound ? "소리 켜짐" : "소리 꺼짐"; };
@@ -1904,7 +1931,7 @@ function onlineResult(g, head, won, st) {
   if (!g.saved) { g.saved = true; Save.coins = (Save.coins || 0) + (won ? 20 : 5); Save.online = Save.online || { w: 0, l: 0 }; won ? Save.online.w++ : Save.online.l++; Save.stats.farts += st.farts; Save.stats.perfect += st.perfect; writeSave(); }
   html += `<p class="coin">+${won ? 20 : 5} 코인 · 보유 ${Save.coins}</p><p class="muted">온라인 전적 ${Save.online.w}승 ${Save.online.l}패 · 방귀 ${st.farts}번 · 완벽 ${st.perfect}번 · 필살 ${st.ults}번 · 힘겨루기 승 ${st.clashWins}번</p><p class="muted" id="rematch-note"></p>`;
   play(won ? "win" : "lose");
-  openOverlay(html, [["다시 붙기", "", () => { g.net.rematch.me = true; netRelay({ k: "rematch" }); checkRematch(g); refreshRematch(g); }], ["로비로", "alt", () => { netSend({ t: "leave" }); showOnline(); }]]);
+  openOverlay(html, [["다시 붙기", "", () => { g.net.rematch.me = true; netRelay({ k: "rematch" }); checkRematch(g); refreshRematch(g); }], ["로비로", "alt", () => { netSend({ t: "leave" }); showOnline(); }]], true);
   refreshRematch(g);
 }
 function refreshRematch(g) { const el = document.getElementById("rematch-note"); if (!el) return; const r = g.net.rematch; el.textContent = r.me && r.opp ? "다시 시작!" : r.me ? "상대가 수락하길 기다리는 중…" : r.opp ? `${g.net.opp.name}이(가) 한 판 더 하재요!` : ""; }
@@ -2029,7 +2056,7 @@ function runResult(g, won) {
 }
 function endRun() {
   const r = RUN, coins = r.stage * 5; Save.coins = (Save.coins || 0) + coins; Save.runBest = Math.max(Save.runBest || 0, r.stage); writeSave();
-  openOverlay(`<h2>런 종료!</h2><p style="text-align:center">도달 <b>${r.stage}단계</b> · 최고 기록 ${Save.runBest}단계</p><p class="muted">고른 카드: ${r.cards.join(", ") || "없음"}</p><p class="coin">+${coins} 코인</p>`, [["새 런 시작", "", () => startRun()], ["메뉴로", "alt", () => showTitle()]]);
+  openOverlay(`<h2>런 종료!</h2><p style="text-align:center">도달 <b>${r.stage}단계</b> · 최고 기록 ${Save.runBest}단계</p><p class="muted">고른 카드: ${r.cards.join(", ") || "없음"}</p><p class="coin">+${coins} 코인</p>`, [["새 런 시작", "", () => startRun()], ["메뉴로", "alt", () => showTitle()]], true);
 }
 $("btn-run").onclick = () => { audioInit(); play("big"); startRun(); };
 
@@ -2100,7 +2127,7 @@ function flyDone(g) {
   const F = g.fly; if (F.phase === "done") return; F.phase = "done";
   const m = F.x / PXM, best = Save.flyBest || 0, rec = m > best, coins = Math.min(150, Math.floor(m / 4));
   if (rec) Save.flyBest = m; Save.coins = (Save.coins || 0) + coins; writeSave(); play(rec ? "win" : "click");
-  setTimeout(() => openOverlay(`<h2>${m.toFixed(1)}m!</h2><p style="text-align:center">${rec ? '<span class="good">새 기록!</span>' : `최고 기록 ${best.toFixed(1)}m`} · 최고 높이 ${(F.maxH / PXM).toFixed(1)}m</p><p class="coin">+${coins} 코인</p>`, [["다시 날리기", "", () => startFly()], ["메뉴로", "alt", () => showTitle()]]), 600);
+  setTimeout(() => openOverlay(`<h2>${m.toFixed(1)}m!</h2><p style="text-align:center">${rec ? '<span class="good">새 기록!</span>' : `최고 기록 ${best.toFixed(1)}m`} · 최고 높이 ${(F.maxH / PXM).toFixed(1)}m</p><p class="coin">+${coins} 코인</p>`, [["다시 날리기", "", () => startFly()], ["메뉴로", "alt", () => showTitle()]], true), 600);
 }
 function drawFly(g) {
   const F = g.fly, GS = H - 360, sh = g.shake * 10, ox = 200 - F.camX + (Math.random() - 0.5) * sh, oy = GS - F.camY + (Math.random() - 0.5) * sh;
