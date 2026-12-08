@@ -233,7 +233,7 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
   <div class="on-row" style="width:min(560px,100%)"><button class="btn" id="btn-run" style="flex:1;background:#FF8FE0;box-shadow:0 6px 0 #B0508F;font-size:19px">뿡 챌린지 런</button><button class="btn" id="btn-fly" style="flex:1;background:#9BE05F;box-shadow:0 6px 0 #5E9A34;font-size:19px">방귀 로켓</button></div>
   <div class="on-row" style="width:min(560px,100%)"><button class="btn ghost" id="btn-sound" style="flex:1">소리 켜짐</button><button class="btn ghost" id="btn-art" style="flex:1">그림체: 투박하게</button></div>
   <div id="record" class="record"></div>
-  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="btn-install" style="min-height:36px;font-size:13px;width:auto;padding:0 14px;color:#FFE98A" hidden>📲 앱으로 저장</button><button class="btn ghost" id="btn-credits" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">소리 출처</button></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="btn-install" style="min-height:36px;font-size:13px;width:auto;padding:0 14px;color:#FFE98A" hidden>📲 앱으로 저장</button><button class="btn ghost" id="btn-guide" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">❓ 게임 방법</button><button class="btn ghost" id="btn-credits" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">소리 출처</button></div>
 </div>
 
 <div id="select" class="screen" hidden>
@@ -2033,6 +2033,35 @@ function sideStats() {
   el.innerHTML = items.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
 }
 setInterval(sideStats, 1500); sideStats();
+// ───── 처음 들어오면 먼저 보여주는 사용 설명 (2쪽). 타이틀의 「❓ 게임 방법」으로 다시 볼 수 있음 ─────
+const GUIDE = [
+  `<h2>방귀 대결에 온 걸 환영해요! 💨</h2>
+   <p class="muted" style="text-align:center;margin-top:-6px">1/2 · 조작법</p>
+   <ol class="inst">
+    <li><b>「꾹~ 뿡!」 버튼을 꾹 누르면</b> 방귀 압력이 차요</li>
+    <li>게이지가 <span class="good">초록색</span>일 때 손을 떼면 <b>완벽한 뿡!</b> (제일 세요)</li>
+    <li>너무 오래 참으면 <b>삐끗!</b> 잠깐 기절해요</li>
+    <li>상대가 크게 모으면 <b>「코 막기」</b> — 뀌기 직전에 막으면 튕겨내요</li>
+    <li>빔이 부딪히는 지점을 <b>상대 엉덩이까지 밀면 승리!</b></li>
+   </ol>
+   <p class="muted">PC: <kbd>Space</kbd> 뿡 · <kbd>B</kbd> 코 막기 · 가운데 음식을 누르면 특수 효과</p>`,
+  `<h2>뭐 하고 놀까? 🎮</h2>
+   <p class="muted" style="text-align:center;margin-top:-6px">2/2 · 게임 모드</p>
+   <ul class="inst">
+    <li><b>혼자 하기 · 리그 도전</b> — 상대를 하나씩 이기고 새 캐릭터 얻기</li>
+    <li><b>온라인 대전</b> — 친구 초대, 빠른 매칭, 방 제목 보고 들어가기</li>
+    <li><b>뿡 챌린지 런</b> — 이길 때마다 강화 카드, 목숨 2개로 몇 단계까지?</li>
+    <li><b>방귀 로켓</b> — 최대한 멀리 날리기! 최고 기록을 넘으면 코인, 🏆 랭킹</li>
+    <li><b>상점</b> — 코인으로 캐릭터·빔 색·모자 사기</li>
+   </ul>
+   <p class="muted">📲 「앱으로 저장」하면 폰 홈 화면에서 바로 열려요</p>`];
+function showGuide(page = 0) {
+  const last = page === GUIDE.length - 1, done = () => { Save.seenGuide = 1; writeSave(); closeOverlay(); };
+  openOverlay(GUIDE[page], last ? [["시작하기! 뿡!", "", done], ["이전", "alt", () => showGuide(page - 1)]] : [["다음 ›", "", () => showGuide(page + 1)], ["건너뛰기", "alt", done]]);
+}
+$("btn-guide").onclick = () => { audioInit(); play("click"); showGuide(0); };
+if (!Save.seenGuide && !new URLSearchParams(location.search).get("room")) setTimeout(() => { if (!$("title").hidden && $("overlay").hidden) showGuide(0); }, 400);
+
 // ───── 앱으로 저장 (홈 화면에 설치) — 게임 주소에서만. 브라우저마다 방법이 달라 안내를 따로 보여줌 ─────
 let installEvt = null;
 const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
@@ -2494,8 +2523,8 @@ function updateFly(g, dt) {
 }
 function flyDone(g) {
   const F = g.fly; if (F.phase === "done") return; F.phase = "done";
-  // 코인: 내 최고 기록을 넘었을 때만! 거리 5m 마다 1코인 + 신기록 보너스 (새 기록 - 기존 기록) m. 기록보다 낮으면 0
-  const m = F.x / PXM, best = Save.flyBest || 0, rec = m > best, base = rec ? Math.floor(m / FLY_COIN_M) : 0, bonus = rec ? Math.floor(m - best) : 0, coins = base + bonus;
+  // 코인: 내 최고 기록을 넘었을 때만! 거리의 1/10 + 신기록 보너스 (늘어난 거리의 1/10). 기록보다 낮으면 0
+  const m = F.x / PXM, best = Save.flyBest || 0, rec = m > best, base = rec ? Math.floor(m / FLY_COIN_M) : 0, bonus = rec ? Math.floor((m - best) / FLY_COIN_M) : 0, coins = base + bonus;
   if (rec) Save.flyBest = m; Save.coins = (Save.coins || 0) + coins; writeSave(); play(rec ? "win" : "click");
   const coinHtml = rec ? `<p class="coin">+${coins} 코인</p><p class="muted" style="text-align:center;margin-top:-6px">거리 ${base} + 신기록 보너스 ${bonus} (기존 ${best.toFixed(1)}m → ${m.toFixed(1)}m) · 보유 ${Save.coins}</p>`
     : `<p class="muted" style="text-align:center">코인은 내 최고 기록(${best.toFixed(1)}m)을 넘으면 받아요! 앞으로 ${(best - m + 0.1).toFixed(1)}m 더!</p>`;
@@ -2506,7 +2535,7 @@ function flyDone(g) {
   }, 600);
 }
 // ───── 방귀 로켓 랭킹 (게임 서버에 최고 기록 저장) ─────
-const FLY_COIN_M = 5;
+const FLY_COIN_M = 10; // 10m 당 1코인
 function rankOK() { return !!netUrl() && !new URLSearchParams(location.search).get("server"); }
 function myPid() { if (!/^[a-z0-9]{12,24}$/.test(Save.pid || "")) { let k = ""; for (let i = 0; i < 16; i++) k += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]; Save.pid = k; writeSave(); } return Save.pid; }
 function flyRankApi(method, body) {
