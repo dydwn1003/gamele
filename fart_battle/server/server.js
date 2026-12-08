@@ -76,6 +76,7 @@ const server = http.createServer((req, res) => {
   else if (url === "/sw.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" }); res.end(SW); }
   else if ((url === "/icon-192.png" || url === "/icon-512.png") && PNG[url.match(/\d+/)[0]]) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); res.end(PNG[url.match(/\d+/)[0]]); }
   else if (url === "/apple-touch-icon.png" && PNG[192]) { res.writeHead(200, { "content-type": "image/png" }); res.end(PNG[192]); }
+  else if (/^\/google[0-9a-z]+\.html$/.test(url)) { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end("google-site-verification: " + url.slice(1)); } // 구글 서치 콘솔 HTML 파일 확인
   else if (url === "/robots.txt") { res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }); res.end(ROBOTS); }
   else if (url === "/sitemap.xml") { res.writeHead(200, { "content-type": "application/xml; charset=utf-8" }); res.end(SITEMAP); }
   else if (url === "/og.png" && OG) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); res.end(OG); }
