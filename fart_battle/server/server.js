@@ -36,6 +36,11 @@ const SITE = (process.env.SITE_URL || "https://fart-battle.onrender.com").replac
 const SEO_TITLE = "방귀 대결 - 친구랑 방귀로 싸우는 웃긴 무료 웹게임";
 const SEO_DESC = "방귀 대결! 연타로 방귀 빔을 쏴서 상대를 밀어내는 무료 웹게임. 설치 없이 바로, 친구와 온라인 대결·방귀 로켓 랭킹까지. 모바일·PC 모두 가능.";
 const attr = (t) => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+// 소유 확인 태그: <head> 바로 다음 맨 앞에 둔다 (검사기가 앞부분만 본다)
+const VERIFY_HEAD = [
+  `<meta name="google-site-verification" content="${attr(process.env.GOOGLE_SITE_VERIFICATION || "eYix3gAtNm6Aw6spnfUZEeNXQvyZ-SeTHaM1LJcDGv0")}">`,
+  process.env.NAVER_SITE_VERIFICATION ? `<meta name="naver-site-verification" content="${attr(process.env.NAVER_SITE_VERIFICATION)}">` : "",
+].filter(Boolean).join("\n");
 const SEO_HEAD = [
   `<meta name="description" content="${attr(SEO_DESC)}">`,
   `<meta name="keywords" content="방귀 대결, 방귀대결, 방귀 게임, 방구 대결, 방구 게임, 웃긴 게임, 무료 웹게임, 친구랑 하는 게임, 2인 게임, 온라인 대결">`,
@@ -54,8 +59,6 @@ const SEO_HEAD = [
   `<meta name="twitter:title" content="${attr(SEO_TITLE)}">`,
   `<meta name="twitter:description" content="${attr(SEO_DESC)}">`,
   `<meta name="twitter:image" content="${SITE}/og.png">`,
-  `<meta name="google-site-verification" content="${attr(process.env.GOOGLE_SITE_VERIFICATION || "eYix3gAtNm6Aw6spnfUZEeNXQvyZ-SeTHaM1LJcDGv0")}">`,
-  process.env.NAVER_SITE_VERIFICATION ? `<meta name="naver-site-verification" content="${attr(process.env.NAVER_SITE_VERIFICATION)}">` : "",
   `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "VideoGame", name: "방귀 대결", alternateName: ["방귀대결", "방구 대결"], url: SITE + "/", image: SITE + "/og.png", description: SEO_DESC, inLanguage: "ko", genre: ["캐주얼", "대전", "파티 게임"], gamePlatform: ["웹 브라우저", "모바일", "PC"], applicationCategory: "Game", playMode: ["SinglePlayer", "MultiPlayer"], offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }).replace(/</g, "\\u003c")}</script>`,
 ].filter(Boolean).join("\n");
 const ROBOTS = `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`;
@@ -69,7 +72,7 @@ const server = http.createServer((req, res) => {
     fs.readFile(PAGE, (err, buf) => {
       if (err) { res.writeHead(500, { "content-type": "text/plain; charset=utf-8" }); res.end("게임 페이지를 찾을 수 없어요: " + PAGE); return; }
       // 홈 화면에 추가했을 때 앱처럼 열리도록 manifest 연결
-      const html = "<!doctype html>\n<html lang=\"ko\">\n" + buf.toString("utf8").replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/icon.svg\">\n<link rel=\"apple-touch-icon\" href=\"/icon-192.png\">\n<meta name=\"apple-mobile-web-app-title\" content=\"방귀 대결\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"theme-color\" content=\"#2A2138\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n" + SEO_HEAD).replace(/<title>[^<]*<\/title>/, "<title>" + SEO_TITLE + "</title>");
+      const html = "<!doctype html>\n<html lang=\"ko\">\n<head>\n" + buf.toString("utf8").replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n" + VERIFY_HEAD + "\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/icon.svg\">\n<link rel=\"apple-touch-icon\" href=\"/icon-192.png\">\n<meta name=\"apple-mobile-web-app-title\" content=\"방귀 대결\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"theme-color\" content=\"#2A2138\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n" + SEO_HEAD).replace(/<title>[^<]*<\/title>/, "<title>" + SEO_TITLE + "</title>").replace("</style>\n", "</style>\n</head>\n<body>\n");
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }); res.end(html);
     });
   } else if (url === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json" }); res.end(MANIFEST); }
