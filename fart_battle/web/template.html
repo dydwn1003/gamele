@@ -838,13 +838,13 @@ function handleEvent(g, ev) {
   } else if (ev.type === "clash_start") {
     const cp = clashPos(g);
     g.shot = { kind: "clash", side: 0, t: 0, dur: 99 }; g.flash = 0.7; g.shake = 0.8; g.freeze = 0.1;
-    popup(g, cp.x, cp.y - 120, "힘겨루기!!", "#FFE15F", 46);
+
     (ev.tfx || []).forEach((t, s) => { if (t) popup(g, cp.x + (s === 0 ? -90 : 90), cp.y + 70, t, "#9FE3FF", 24); }); wave(g, cp.x, cp.y, 260, "#FFFFFF", 12);
     if (!g.demo) { play("mega", 0.7); buzz(60); }
   } else if (ev.type === "clash_tap") {
-    const cp = clashPos(g), d = ev.side === 0 ? -1 : 1;
-    const txt = { perfect: "완벽!", good: "좋아!", miss: "놓침…" }[ev.grade] + (ev.ok ? "" : " (가스 부족)"), c = { perfect: "#7BE85F", good: "#FFE15F", miss: "#B9B5B0" }[ev.grade];
-    popup(g, cp.x + d * 70, cp.y + (ev.side === 0 ? 60 : -80), txt, c, ev.grade === "perfect" ? 34 : 28);
+    if (ev.side !== 0) return; // 화면은 내 기준: 상대 판정은 안 띄움
+    const cp = clashPos(g);
+    if (!ev.ok) popup(g, cp.x, cp.y + 70, "가스 부족!", "#B9B5B0", 26);
     if (ev.grade === "perfect") { sparks(g, cp.x, cp.y, 16); wave(g, cp.x, cp.y, 140, "#B4FF96", 8); }
     if (!g.demo && (ev.side === 0 || g.mode === "versus")) { play(ev.grade === "perfect" ? "ting" : ev.grade === "good" ? "click" : "bad"); buzz(ev.grade === "perfect" ? 40 : 15); }
   } else if (ev.type === "clash_beat") {
@@ -868,13 +868,13 @@ function handleEvent(g, ev) {
     else if (ev.phase === "phase2") { g.banner = { text: `${who}: 「진짜 실력을 보여주마!」 2페이즈!`, t: 3 }; g.flash = 0.8; g.shake = 1; vfxBurst(g, sp.x, sp.y - 80 * sp.s, 1.2, "#FFD25F"); g.crowd.cheer = 2.5; if (!g.demo) play("ult"); }
   } else if (ev.type === "gimmick") {
     if (ev.kind === "wind") { g.banner = { text: ev.dir > 0 ? (g.mode === "versus" ? "바람 → 2P 쪽으로!" : "바람이 상대 쪽으로 불어요 →") : (g.mode === "versus" ? "← 1P 쪽으로 바람!" : "← 바람이 내 쪽으로 불어요"), t: 2.2 }; if (!g.demo) play("medium", 0.6); }
-    else if (ev.kind === "moon") { const hp = headPos(ev.side); popup(g, hp.x, hp.y - 40, "달빛 축복! 방귀 +25%", "#FFF6C0", 28); if (!g.demo) play("ting"); }
-    else if (ev.kind === "warn") { const hp = headPos(ev.side); popup(g, hp.x, hp.y - 40, "분출 경고! 코 막기!", "#FF6A3F", 30); if (!g.demo && (ev.side === 0 || g.mode === "versus")) { play("bad"); buzz(40); } }
+    else if (ev.kind === "moon") { const hp = headPos(ev.side); popup(g, hp.x, hp.y - 40, ev.side === 0 ? "나에게 달빛! 방귀 +25%" : "상대에게 달빛…", ev.side === 0 ? "#FFF6C0" : "#B9B5B0", 28); if (!g.demo) play("ting"); }
+    else if (ev.kind === "warn") { const hp = headPos(ev.side); popup(g, hp.x, hp.y - 40, ev.side === 0 ? "내 쪽 분출 경고! 코 막기!" : "상대 쪽에 분출!", ev.side === 0 ? "#FF6A3F" : "#B9B5B0", 30); if (!g.demo && (ev.side === 0 || g.mode === "versus")) { play("bad"); buzz(40); } }
     else if (ev.kind === "erupt") {
       const p = SPOT[ev.side], sc = p.s;
       for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9, v = 300 + Math.random() * 500; g.parts.push({ x: p.x + (Math.random() - 0.5) * 80 * sc, y: p.y, vx: Math.cos(a) * v * 0.5, vy: Math.sin(a) * v * sc, life: 0.6 + Math.random() * 0.5, r: (4 + Math.random() * 6) * sc, c: Math.random() < 0.5 ? "#FF6A1F" : "#FFD25F", k: "drop" }); }
       wave(g, p.x, p.y, 200 * sc, "#FF6A1F", 10); g.shake = Math.max(g.shake, 0.8); g.flash = 0.4; vfxBurst(g, p.x, p.y - 20 * sc, 0.8 * sc, "#FF7A2F");
-      const hp = headPos(ev.side); popup(g, hp.x, hp.y - 30, ev.blocked ? "코 막고 버텼다!" : "앗 뜨거!", ev.blocked ? "#5FE8FF" : "#FF6A3F", 34);
+      const hp = headPos(ev.side), me = ev.side === 0; popup(g, hp.x, hp.y - 30, ev.blocked ? (me ? "코 막고 버텼다!" : "상대가 버텼다") : (me ? "앗 뜨거!" : "상대가 앗 뜨거!"), ev.blocked ? "#5FE8FF" : "#FF6A3F", me ? 34 : 28);
       if (!g.demo) { play(ev.blocked ? "block" : "big", 0.7); buzz(ev.blocked ? 20 : 90); }
     }
   } else if (ev.type === "blunder") {
@@ -1391,8 +1391,13 @@ function drawClashRing(g, cx, cy, c) {
   const l = g.logic, k = clashK(l), R0 = 62, Rr = R0 + Math.max(0, 1 - k) * 190, near = Math.abs(c.bt - l.clashTarget()) <= BAL.clash_good;
   circ(cx, cy, R0 + 10, "rgba(0,0,0,0.35)");
   ctx.save(); ctx.setLineDash([10, 8]); arcS(cx, cy, R0, 0, TAU, "#FFFFFF", 5); ctx.setLineDash([]); ctx.restore();
-  if (k <= 1.25) { arcS(cx, cy, Rr, 0, TAU, "rgba(0,0,0,0.4)", 14); arcS(cx, cy, Rr, 0, TAU, near ? "#7BFF7B" : "#FFE98A", near ? 10 : 7); }
-  text(`${Math.min(c.beat + 1, BAL.clash_beats)}/${BAL.clash_beats}`, cx, cy, 30, "#FFFFFF", "center", 8);
+  const mine = c.taps[0], GC = { perfect: "#7BE85F", good: "#FFE15F", miss: "#B9B5B0" };
+  if (mine) { text({ perfect: "완벽!", good: "좋아!", miss: "놓침…" }[mine.grade], cx, cy, 40, GC[mine.grade], "center", 10); }
+  else {
+    if (k <= 1.25) { arcS(cx, cy, Rr, 0, TAU, "rgba(0,0,0,0.4)", 14); arcS(cx, cy, Rr, 0, TAU, near ? "#7BFF7B" : "#FFE98A", near ? 10 : 7); }
+    text(near ? "탭!" : `${Math.min(c.beat + 1, BAL.clash_beats)}/${BAL.clash_beats}`, cx, cy, near ? 40 : 30, near ? "#7BFF7B" : "#FFFFFF", "center", 8);
+  }
+  text("내 타이밍", cx, cy - R0 - 24, 18, "#FFFFFF", "center", 6, FONT_B);
   for (let i = 0; i < BAL.clash_beats; i++) { const r = c.log[i]; circ(cx - 30 + i * 30, cy + R0 + 26, 10, !r ? (i === c.beat ? "#FFFFFF" : "rgba(255,255,255,0.3)") : { perfect: "#7BE85F", good: "#FFE15F", miss: "#8A8496" }[r[0]]); }
 }
 // 빔이 부딪히는 곳: 섬광 + 렌즈 플레어 + 도는 충격 고리
