@@ -32,3 +32,16 @@
 2. 만든 DB 화면의 **REST API** 칸에서 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` 두 값을 복사.
 3. Render → `fart-battle` 서비스 → **Environment** → 위 두 이름으로 값을 추가 → 저장하면 자동 재시작.
 이후 랭킹은 Upstash 에 저장돼 서버가 잠들어도 유지돼요.
+
+## 검색 노출 ("방귀 대결" 검색 시 나오게)
+
+서버가 이미 내려주는 것: 제목·설명(meta description)·대표 주소(canonical)·미리보기(og:image → `/og.png`)·구조화 데이터(JSON-LD VideoGame)·`/robots.txt`·`/sitemap.xml`.
+
+1. **구글** — https://search.google.com/search-console → 속성 추가 → "URL 접두어"에 `https://fart-battle.onrender.com/`
+   → 확인 방법 "HTML 태그" → `content="..."` 안의 값만 복사 → Render 대시보드 Environment 에 `GOOGLE_SITE_VERIFICATION=값` 추가(자동 재배포)
+   → 1~2분 뒤 "확인" → 왼쪽 "Sitemaps"에 `sitemap.xml` 제출 → "URL 검사"에 주소 넣고 "색인 생성 요청".
+2. **네이버** — https://searchadvisor.naver.com → 웹마스터 도구 → 사이트 등록 `https://fart-battle.onrender.com`
+   → "HTML 태그" 방식 → 값만 복사 → Render 에 `NAVER_SITE_VERIFICATION=값` 추가 → 소유 확인
+   → 요청 → 사이트맵 제출(`https://fart-battle.onrender.com/sitemap.xml`), 웹 페이지 수집 요청.
+3. 색인까지 보통 며칠~몇 주. 쇼츠·릴스 설명란, 블로그, 커뮤니티 글에 링크를 걸수록(백링크) 빨리·높게 뜬다.
+4. 나중에 자체 도메인(예: fartbattle.kr)을 붙이면 Render 환경변수 `SITE_URL` 을 그 주소로 바꾼다.

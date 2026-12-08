@@ -29,6 +29,37 @@ self.addEventListener("fetch", e => {
   if (r.mode === "navigate") e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(C).then(c => c.put("/", cp)); return res; }).catch(() => caches.match("/")));
 });`;
 const PNG = {}; for (const n of [192, 512]) { try { PNG[n] = fs.readFileSync(path.join(__dirname, "icons", "icon-" + n + ".png")); } catch (e) {} }
+let OG = null; try { OG = fs.readFileSync(path.join(__dirname, "icons", "og.png")); } catch (e) {}
+
+// 검색 노출(SEO): 대표 주소·설명·미리보기 이미지·구조화 데이터. 소유 확인 코드는 Render 환경변수로 넣는다.
+const SITE = (process.env.SITE_URL || "https://fart-battle.onrender.com").replace(/\/+$/, "");
+const SEO_TITLE = "방귀 대결 - 친구랑 방귀로 싸우는 웃긴 무료 웹게임";
+const SEO_DESC = "방귀 대결! 연타로 방귀 빔을 쏴서 상대를 밀어내는 무료 웹게임. 설치 없이 바로, 친구와 온라인 대결·방귀 로켓 랭킹까지. 모바일·PC 모두 가능.";
+const attr = (t) => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const SEO_HEAD = [
+  `<meta name="description" content="${attr(SEO_DESC)}">`,
+  `<meta name="keywords" content="방귀 대결, 방귀대결, 방귀 게임, 방구 대결, 방구 게임, 웃긴 게임, 무료 웹게임, 친구랑 하는 게임, 2인 게임, 온라인 대결">`,
+  `<meta name="robots" content="index, follow">`,
+  `<link rel="canonical" href="${SITE}/">`,
+  `<meta property="og:type" content="website">`,
+  `<meta property="og:site_name" content="방귀 대결">`,
+  `<meta property="og:locale" content="ko_KR">`,
+  `<meta property="og:title" content="${attr(SEO_TITLE)}">`,
+  `<meta property="og:description" content="${attr(SEO_DESC)}">`,
+  `<meta property="og:url" content="${SITE}/">`,
+  `<meta property="og:image" content="${SITE}/og.png">`,
+  `<meta property="og:image:width" content="1200">`,
+  `<meta property="og:image:height" content="630">`,
+  `<meta name="twitter:card" content="summary_large_image">`,
+  `<meta name="twitter:title" content="${attr(SEO_TITLE)}">`,
+  `<meta name="twitter:description" content="${attr(SEO_DESC)}">`,
+  `<meta name="twitter:image" content="${SITE}/og.png">`,
+  process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${attr(process.env.GOOGLE_SITE_VERIFICATION)}">` : "",
+  process.env.NAVER_SITE_VERIFICATION ? `<meta name="naver-site-verification" content="${attr(process.env.NAVER_SITE_VERIFICATION)}">` : "",
+  `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "VideoGame", name: "방귀 대결", alternateName: ["방귀대결", "방구 대결"], url: SITE + "/", image: SITE + "/og.png", description: SEO_DESC, inLanguage: "ko", genre: ["캐주얼", "대전", "파티 게임"], gamePlatform: ["웹 브라우저", "모바일", "PC"], applicationCategory: "Game", playMode: ["SinglePlayer", "MultiPlayer"], offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } }).replace(/</g, "\\u003c")}</script>`,
+].filter(Boolean).join("\n");
+const ROBOTS = `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`;
+const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n`;
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#2A2138"/><circle cx="54" cy="70" r="30" fill="#6B5A70"/><circle cx="80" cy="66" r="22" fill="#7A6A80"/><circle cx="104" cy="60" r="14" fill="#C8F07A"/><circle cx="114" cy="48" r="9" fill="#C8F07A"/><circle cx="40" cy="64" r="4" fill="#1A1A1A"/><circle cx="26" cy="74" r="7" fill="#FF8FB8"/></svg>`;
 
 // ───── HTTP ─────
@@ -38,13 +69,16 @@ const server = http.createServer((req, res) => {
     fs.readFile(PAGE, (err, buf) => {
       if (err) { res.writeHead(500, { "content-type": "text/plain; charset=utf-8" }); res.end("게임 페이지를 찾을 수 없어요: " + PAGE); return; }
       // 홈 화면에 추가했을 때 앱처럼 열리도록 manifest 연결
-      const html = "<!doctype html>\n<html lang=\"ko\">\n" + buf.toString("utf8").replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/icon.svg\">\n<link rel=\"apple-touch-icon\" href=\"/icon-192.png\">\n<meta name=\"apple-mobile-web-app-title\" content=\"방귀 대결\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"theme-color\" content=\"#2A2138\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">");
+      const html = "<!doctype html>\n<html lang=\"ko\">\n" + buf.toString("utf8").replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/icon.svg\">\n<link rel=\"apple-touch-icon\" href=\"/icon-192.png\">\n<meta name=\"apple-mobile-web-app-title\" content=\"방귀 대결\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"theme-color\" content=\"#2A2138\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n" + SEO_HEAD).replace(/<title>[^<]*<\/title>/, "<title>" + SEO_TITLE + "</title>");
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }); res.end(html);
     });
   } else if (url === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json" }); res.end(MANIFEST); }
   else if (url === "/sw.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" }); res.end(SW); }
   else if ((url === "/icon-192.png" || url === "/icon-512.png") && PNG[url.match(/\d+/)[0]]) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); res.end(PNG[url.match(/\d+/)[0]]); }
   else if (url === "/apple-touch-icon.png" && PNG[192]) { res.writeHead(200, { "content-type": "image/png" }); res.end(PNG[192]); }
+  else if (url === "/robots.txt") { res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }); res.end(ROBOTS); }
+  else if (url === "/sitemap.xml") { res.writeHead(200, { "content-type": "application/xml; charset=utf-8" }); res.end(SITEMAP); }
+  else if (url === "/og.png" && OG) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); res.end(OG); }
   else if (url === "/icon.svg") { res.writeHead(200, { "content-type": "image/svg+xml" }); res.end(ICON); }
   else if (url === "/api/fly/top" && req.method === "GET") flyTop(req, res);
   else if (url === "/api/fly" && req.method === "POST") flyPost(req, res);
