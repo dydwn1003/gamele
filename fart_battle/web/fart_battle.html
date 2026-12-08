@@ -82,7 +82,39 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
 #on-rooms { display: flex; flex-direction: column; gap: 8px; }
 .on-room { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 14px; padding: 8px 12px; }
 .on-room canvas { width: 72px; height: 53px; flex: none; }
-.on-room b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+.on-room-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.on-room-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 21px "Jua", sans-serif; color: #FFE98A; }
+.on-room-t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--sub); }
+.cr-l { font-weight: 800; color: var(--sub); margin-bottom: -6px; }
+.cr-row { display: flex; gap: 8px; }
+.cr-row input { flex: 1; min-width: 0; height: 56px; border-radius: 14px; border: 2px solid var(--panel2); background: var(--dark); color: var(--text); font: 700 20px "Noto Sans KR", sans-serif; padding: 0 14px; box-sizing: border-box; user-select: text; -webkit-user-select: text; }
+.cr-row input:focus-visible { outline: 3px solid var(--accent); }
+.cr-dice { flex: none; width: 56px; border: 0; border-radius: 14px; background: var(--panel2); font-size: 26px; cursor: pointer; }
+.cr-hint { margin: -4px 0 0; font-size: 13px; }
+.cr-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cr-seg button { display: flex; flex-direction: column; gap: 4px; padding: 12px 8px; border-radius: 14px; border: 3px solid transparent; background: var(--panel2); color: var(--text); cursor: pointer; font-family: "Noto Sans KR", sans-serif; }
+.cr-seg button b { font: 400 22px "Jua", sans-serif; }
+.cr-seg button small { font-size: 12px; color: var(--sub); line-height: 1.4; }
+.cr-seg button[aria-checked="true"] { border-color: var(--accent); background: #4A3B66; }
+.wr-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wr-badge { font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+.wr-badge.pub { background: #2F7D4A; color: #DFFFE6; } .wr-badge.sec { background: #6A3B7A; color: #FBE6FF; }
+.wr-title { margin: 0; font: 400 30px "Jua", sans-serif; color: var(--accent); word-break: break-all; }
+.wr-head p { margin: 0; } .wr-code { color: #fff; letter-spacing: 3px; font-size: 18px; }
+.wr-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.wr-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--panel2); border-radius: 16px; padding: 10px 6px; min-width: 0; }
+.wr-slot canvas { width: 120px; height: 88px; }
+.wr-slot b { font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wr-slot small { font-size: 12px; color: var(--sub); }
+.wr-slot.empty { border: 3px dashed rgba(255,255,255,0.25); background: transparent; }
+.wr-q { width: 88px; height: 88px; display: flex; align-items: center; justify-content: center; font: 400 54px "Jua", sans-serif; color: rgba(255,255,255,0.35); animation: wrq 1.4s ease-in-out infinite; }
+@keyframes wrq { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.wr-dots::after { content: ""; animation: wrd 1.2s steps(4) infinite; }
+@keyframes wrd { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@media (prefers-reduced-motion: reduce) { .wr-q, .wr-dots::after { animation: none; } }
+.wr-x { font: 400 30px "Jua", sans-serif; color: #FF8FB8; }
+.wr-note { text-align: center; margin: 0; font-size: 15px; line-height: 1.6; }
+.wr-msg textarea { width: 100%; box-sizing: border-box; resize: none; border: 0; border-radius: 12px; padding: 10px 12px; background: rgba(0,0,0,0.3); color: #EDE8F6; font: 500 13px/1.5 "Noto Sans KR", sans-serif; user-select: text; -webkit-user-select: text; }
 .on-room .btn { width: auto; min-height: 48px; padding: 0 18px; font-size: 18px; flex: none; }
 .qr { display: flex; justify-content: center; } .qr img { width: 180px; height: 180px; image-rendering: pixelated; border-radius: 12px; background: #fff; padding: 8px; }
 #title { overflow-y: auto; }
@@ -220,7 +252,7 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
     <div class="on-fighters" id="on-fighters"></div>
     <button class="btn" id="on-invite" style="background:#FF8FE0;box-shadow:0 6px 0 #B0508F">친구 초대하기</button>
     <button class="btn" id="on-quick">빠른 매칭 (아무나와 바로)</button>
-    <div class="on-row"><button class="btn alt" id="on-create">공개방 만들기</button><button class="btn alt" id="on-private">비밀방 (코드)</button></div>
+    <button class="btn alt" id="on-create">방 만들기 (방 제목 정하기)</button>
     <div class="on-row"><input id="on-code" maxlength="4" placeholder="방 코드 4자리" autocomplete="off" autocapitalize="characters"><button class="btn alt" id="on-join">코드로 입장</button></div>
     <h3 class="on-h">열린 방 <span id="on-count"></span></h3>
     <div id="on-rooms"></div>
@@ -4372,14 +4404,15 @@ function netConnect() {
 setInterval(() => { if (Net.status === "on") netSend({ t: "ping", at: performance.now() }); }, 2000);
 function netOnMsg(m) {
   switch (m.t) {
-    case "welcome": Net.id = m.id; if (Net.wantJoin) { netSend({ t: "join", code: Net.wantJoin }); Net.wantJoin = null; } break;
+    case "welcome": Net.id = m.id; if (Net.wantJoin) { netSend({ t: "join", code: Net.wantJoin, key: Net.wantKey || "" }); Net.wantJoin = null; Net.wantKey = null; } break;
     case "pong": Net.ping = Math.round(performance.now() - m.at); break;
     case "lobby": Net.lobby = m; lobbyRender(); break;
-    case "room": showWaiting(m.code, m.public); break;
+    case "room": showWaiting(m.code, m.public, m.title, m.pw, m.key); break;
+    case "need_pw": askPw(m.code, m.title, m.wrong); break;
     case "queued": showWaiting(null, false); break;
     case "cancelled": Net.waiting = null; closeOverlay(); break;
     case "error": Net.waiting = null; openOverlay(`<h2>앗!</h2><p>${m.msg}</p>`, [["확인", "", () => closeOverlay()]]); break;
-    case "start": Net.waiting = null; startOnline(m.role, m.opp); break;
+    case "start": Net.waiting = null; clearInterval(waitTimer); startOnline(m.role, m.opp); break;
     case "opp_left": netOppLeft(m.why === "left" ? "상대가 나갔어요" : "상대 연결이 끊겼어요"); break;
     case "relay": if (G && G.net) netOnRelay(G, m.d); break;
   }
@@ -4506,37 +4539,87 @@ function lobbyRender() {
   if ($("online").hidden) return;
   const st = { off: "서버와 연결이 끊겼어요. 다시 연결하는 중…", connecting: "서버 연결 중…", error: "서버에 연결할 수 없어요", nourl: "서버 주소가 없어요", on: `접속 중 ${Net.lobby.online}명 · 매칭 대기 ${Net.lobby.waiting}명` }[Net.status] || "";
   $("on-status").textContent = st;
-  for (const id of ["on-quick", "on-create", "on-private", "on-join"]) $(id).disabled = Net.status !== "on";
+  for (const id of ["on-quick", "on-create", "on-join"]) $(id).disabled = Net.status !== "on";
   const rooms = Net.lobby.rooms || [], box = $("on-rooms"); box.innerHTML = "";
   $("on-count").textContent = rooms.length ? `(${rooms.length})` : "";
-  if (!rooms.length) { const p = document.createElement("p"); p.className = "small"; p.textContent = "열린 방이 없어요. 공개방을 만들면 여기 떠요!"; box.appendChild(p); }
+  if (!rooms.length) { const p = document.createElement("p"); p.className = "small"; p.textContent = "열린 방이 없어요. 「방 만들기」로 방을 열면 여기 떠요!"; box.appendChild(p); }
   for (const r of rooms) {
     const row = document.createElement("div"); row.className = "on-room";
     const c = document.createElement("canvas"); c.width = 144; c.height = 106; row.appendChild(c);
-    const b = document.createElement("b"); b.textContent = r.name + "의 방"; row.appendChild(b);
+    const fd = ALL_FIGHTERS.find(x => x.id === r.fighter) || PLAYER;
+    const info = document.createElement("div"); info.className = "on-room-t";
+    const b = document.createElement("b"); b.textContent = (r.locked ? "🔒 " : "") + (r.title || r.name + "의 방");
+    const sm = document.createElement("small"); sm.textContent = `${r.name} · ${fd.name} · ${r.age >= 60 ? Math.floor(r.age / 60) + "분" : (r.age || 0) + "초"}째 기다리는 중`;
+    info.append(b, sm); row.appendChild(info);
     const btn = document.createElement("button"); btn.className = "btn"; btn.textContent = "입장"; btn.disabled = Net.status !== "on";
-    btn.onclick = () => { play("click"); netSend({ t: "join", code: r.code }); };
+    btn.onclick = () => { play("click"); if (r.locked) askPw(r.code, r.title); else netSend({ t: "join", code: r.code }); };
     row.appendChild(btn); box.appendChild(row);
-    miniCritter(c, ALL_FIGHTERS.find(x => x.id === r.fighter) || PLAYER, 0.5);
+    miniCritter(c, fd, 0.5);
   }
 }
-function inviteLink(code) { return location.origin + location.pathname + "?room=" + code + "&from=" + encodeURIComponent(Save.nick || ""); }
-function showWaiting(code, pub) {
-  Net.waiting = code || "queue";
-  const link = code ? inviteLink(code) : "", invite = code && !pub;
-  const html = !code ? `<h2>상대 찾는 중…</h2><p>아무나 들어오면 바로 시작해요.</p>`
-    : invite ? `<h2>친구를 기다리는 중…</h2><p>링크를 보내거나, 옆에 있는 친구는 QR을 찍으면 바로 들어와요.</p><div class="qr" id="qr"></div><div class="code">${code}</div><p class="muted" style="word-break:break-all;text-align:center">${link}</p><p class="muted" id="copy-note" style="text-align:center"></p>`
-    : `<h2>상대를 기다리는 중…</h2><p>공개방이라 로비 목록과 빠른 매칭에도 보여요.</p><div class="code">${code}</div>`;
+function inviteLink(code, key) { return location.origin + location.pathname + "?room=" + code + (key ? "&k=" + key : "") + "&from=" + encodeURIComponent(Save.nick || ""); }
+// 카톡 등에 그대로 붙여 넣는 초대 메시지 (앱 안 브라우저에선 공유 창이 잘 안 떠서 복사가 기본)
+function inviteMsg(code, title, pw, link) { return `[방귀 대결] ${Save.nick}님이 초대했어요! 뿡!\n방 제목: ${title}\n방 코드: ${code}${pw ? `\n비밀번호: ${pw}` : ""}\n바로 입장: ${link}`; }
+const escH = t => String(t).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+// 방 만들기: 방 제목 + 공개/비밀
+const ROOM_IDEAS = ["뿡 한 판 붙자", "방귀 고수만 와라", "초보 환영 뿡뿡", "코 막고 들어와", "오늘의 방귀왕은?", "완벽한 뿡 연습방", "필살기 대결방", "심심한 사람 컴온"];
+function openCreateRoom() {
+  let pub = true;
+  const idea = ROOM_IDEAS[Math.floor(Math.random() * ROOM_IDEAS.length)];
+  openOverlay(`<h2>방 만들기</h2>
+    <label class="cr-l" for="cr-title">방 제목</label>
+    <div class="cr-row"><input id="cr-title" maxlength="20" autocomplete="off" placeholder="${escH(Save.nick)}의 방" value="${escH(Save.roomTitle || "")}"><button type="button" class="cr-dice" id="cr-dice" aria-label="방 제목 추천">🎲</button></div>
+    <p class="muted cr-hint">예: ${escH(idea)} · 20자까지</p>
+    <div class="cr-seg" role="radiogroup" aria-label="공개 설정">
+      <button type="button" role="radio" aria-checked="true" data-pub="1"><b>공개방</b><small>로비 목록에 방 제목이 떠서<br>누구나 보고 들어와요</small></button>
+      <button type="button" role="radio" aria-checked="false" data-pub="0"><b>🔒 비밀방</b><small>목록에 방 제목이 뜨고<br>비밀번호를 알아야 들어와요</small></button>
+    </div>
+    <div id="cr-pwbox" hidden><label class="cr-l" for="cr-pw">비밀번호 (숫자·글자 8자까지)</label><div class="cr-row"><input id="cr-pw" maxlength="8" autocomplete="off" inputmode="text"></div></div>`, [["방 만들기", "", () => {
+      const title = $("cr-title").value.replace(/[<>&"'`]/g, "").trim().slice(0, 20);
+      const pw = pub ? "" : $("cr-pw").value.replace(/\s/g, "").slice(0, 8);
+      if (!pub && !pw) { $("cr-pw").focus(); $("cr-pw").placeholder = "비밀번호를 적어 주세요"; return false; }
+      Save.roomTitle = title; writeSave(); netSend({ t: "create", public: true, title: title || Save.nick + "의 방", pw });
+    }], ["취소", "alt", () => closeOverlay()]]);
+  const segs = document.querySelectorAll(".cr-seg button");
+  segs.forEach(bt => bt.onclick = () => { play("click"); pub = bt.dataset.pub === "1"; segs.forEach(x => x.setAttribute("aria-checked", String(x === bt))); $("cr-pwbox").hidden = pub; if (!pub) { const pw = $("cr-pw"); if (!pw.value) pw.value = String(Math.floor(1000 + Math.random() * 9000)); pw.focus(); pw.select(); } });
+  $("cr-dice").onclick = () => { play("click"); $("cr-title").value = ROOM_IDEAS[Math.floor(Math.random() * ROOM_IDEAS.length)]; };
+  const inp = $("cr-title"); inp.onkeydown = e => { if (e.key === "Enter") document.querySelector("#panel > .btn").click(); };
+  setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) {} }, 50);
+}
+// 대기방: 방 제목 · 내 캐릭터 vs 빈자리(?) · 기다린 시간 · 초대
+let waitTimer = 0;
+// 🔒 비밀방 입장: 비밀번호 묻기
+function askPw(code, title, wrong) {
+  openOverlay(`<h2>🔒 ${escH(title || "비밀방")}</h2><p>비밀번호를 알아야 들어갈 수 있어요.</p>${wrong ? `<p class="bad">비밀번호가 틀렸어요. 다시 적어 주세요</p>` : ""}<div class="cr-row"><input id="pw-in" maxlength="8" autocomplete="off" placeholder="비밀번호"></div>`,
+    [["입장", "", () => { const pw = $("pw-in").value.replace(/\s/g, ""); if (!pw) { $("pw-in").focus(); return; } netSend({ t: "join", code, pw }); }], ["취소", "alt", () => closeOverlay()]]);
+  const inp = $("pw-in"); inp.onkeydown = e => { if (e.key === "Enter") document.querySelector("#panel > .btn").click(); };
+  setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+}
+function showWaiting(code, pub, title, pw, key) {
+  Net.waiting = code || "queue"; clearInterval(waitTimer);
+  title = title || Save.nick + "의 방";
+  const link = code ? inviteLink(code, key) : "", invite = code && !pub, msg = code ? inviteMsg(code, title, pw, link) : "";
+  const head = !code ? `<h2>상대 찾는 중…</h2><p class="muted" style="text-align:center">아무나 들어오면 바로 시작해요.</p>`
+    : `<div class="wr-head"><span class="wr-badge ${pub && !pw ? "pub" : "sec"}">${!pub ? "초대 전용방" : pw ? "🔒 비밀방" : "공개방"}</span><h2 class="wr-title">${escH(title)}</h2><p class="muted">방 코드 <b class="wr-code">${code}</b>${pw ? ` · 비밀번호 <b class="wr-code">${escH(pw)}</b>` : ""}</p></div>`;
+  const vs = `<div class="wr-vs"><div class="wr-slot"><canvas id="wr-me" width="160" height="118"></canvas><b>${escH(Save.nick)}</b><small>${code ? "방장" : "나"}</small></div><div class="wr-x">VS</div><div class="wr-slot empty"><div class="wr-q">?</div><b>기다리는 중<span class="wr-dots"></span></b><small id="wr-time">0초</small></div></div>`;
+  const where = invite ? `친구에게 초대 메시지를 보내면 링크로 바로 들어와요.` : pw ? `로비 「열린 방」에 <b>🔒 ${escH(title)}</b>(으)로 떠요.<br>비밀번호를 아는 사람만 들어와요. 초대 링크는 비밀번호 없이 바로 입장!` : `로비 「열린 방」에 <b>${escH(title)}</b>(으)로 떠 있어요.<br>누군가 들어오면 바로 시작!`;
+  const tail = !code ? "" : `<p class="wr-note">${where}</p><div class="wr-msg"><textarea id="wr-msg" readonly rows="5" aria-label="초대 메시지">${escH(msg)}</textarea></div>${invite ? `<div class="qr" id="qr"></div>` : ""}<p class="muted" id="copy-note" style="text-align:center"></p>`;
   const btns = [];
-  if (invite && navigator.share) btns.push(["카톡·메시지로 초대 보내기", "", () => { navigator.share({ title: "방귀 대결", text: `${Save.nick}: 방귀 대결 한 판 붙자! 뿡! (방 코드 ${code})`, url: link }).catch(() => {}); }]);
-  if (code) btns.push(["초대 링크 복사", invite && navigator.share ? "alt" : "", () => { copyText(link); const n = document.getElementById("copy-note"); if (n) n.textContent = "복사했어요! 친구에게 붙여넣어 보내세요."; }]);
-  btns.push(["취소", "alt", () => { netSend({ t: "cancel" }); Net.waiting = null; closeOverlay(); }]);
-  openOverlay(html, btns);
+  const note = t => { const n = document.getElementById("copy-note"); if (n) n.textContent = t; };
+  const copyMsg = () => { const ok = copyText(msg); const ta = document.getElementById("wr-msg"); if (ta) { ta.focus(); ta.select(); } note(ok === false ? "복사가 막혔어요. 위 글을 꾹 눌러 전체 선택 → 복사해 주세요" : "복사했어요! 카톡 대화방에 붙여 넣어 보내세요 💬"); };
+  if (code) btns.push(["초대 메시지 복사 💬", "", copyMsg]);
+  if (code && navigator.share) btns.push(["다른 앱으로 공유", "alt", () => { navigator.share({ title: "방귀 대결", text: msg }).catch(e => { if (e && e.name !== "AbortError") copyMsg(); }); }]);
+  btns.push([code ? "방 나가기" : "취소", "alt", () => { netSend({ t: "cancel" }); Net.waiting = null; clearInterval(waitTimer); closeOverlay(); }]);
+  openOverlay(head + vs + tail, btns);
+  const c = $("wr-me"); if (c) miniCritter(c, ALL_FIGHTERS.find(x => x.id === Save.char) || PLAYER, 0.62);
   if (invite) drawQR(link);
+  const t0 = Date.now(); waitTimer = setInterval(() => { const el = $("wr-time"); if (!el || !Net.waiting) { clearInterval(waitTimer); return; } const s = Math.floor((Date.now() - t0) / 1000); el.textContent = s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; }, 1000);
 }
 function copyText(t) {
-  try { navigator.clipboard.writeText(t); return; } catch (e) {}
-  try { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } catch (e) {}
+  let ok = false;
+  try { const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (e) {}
+  try { if (navigator.clipboard) { navigator.clipboard.writeText(t).catch(() => {}); ok = true; } } catch (e) {}
+  return ok;
 }
 // QR 코드 (옆에 있는 친구가 폰 카메라로 찍으면 바로 입장)
 function drawQR(text) {
@@ -4547,8 +4630,7 @@ $("on-back").onclick = () => { play("click"); netSend({ t: "cancel" }); showTitl
 $("on-name").onchange = () => { Save.nick = $("on-name").value.trim().slice(0, 12) || Save.nick; $("on-name").value = Save.nick; writeSave(); netSend({ t: "hello", name: Save.nick, fighter: Save.char, beam: myCos().beam, hat: myCos().hat }); };
 $("on-invite").onclick = () => { audioInit(); play("click"); netSend({ t: "create", public: false }); };
 $("on-quick").onclick = () => { audioInit(); play("click"); netSend({ t: "quick" }); };
-$("on-create").onclick = () => { audioInit(); play("click"); netSend({ t: "create", public: true }); };
-$("on-private").onclick = () => { audioInit(); play("click"); netSend({ t: "create", public: false }); };
+$("on-create").onclick = () => { audioInit(); play("click"); openCreateRoom(); };
 $("on-join").onclick = () => { audioInit(); const code = $("on-code").value.trim().toUpperCase(); if (code.length === 4) netSend({ t: "join", code }); };
 $("btn-online").onclick = () => { audioInit(); play("click"); showOnline(); };
 
@@ -4742,6 +4824,6 @@ window.__game = { VQ, Net, get G() { return G; }, arenaToScreen, foodPos, startB
 showTitle();
 vfxPrewarm();
 { const q = new URLSearchParams(location.search), room = q.get("room"), from = (q.get("from") || "").replace(/[<>&"'`]/g, "").slice(0, 12);
-  if (room && netUrl()) { Net.wantJoin = room.toUpperCase().slice(0, 4); showOnline(); openOverlay(`<h2>초대 도착!</h2><p>${from ? `<b>${from}</b>님이 ` : ""}방귀 대결에 초대했어요. 들어가는 중…</p>`, [["취소", "alt", () => { Net.wantJoin = null; closeOverlay(); }]]); history.replaceState(null, "", location.pathname); } }
+  if (room && netUrl()) { Net.wantJoin = room.toUpperCase().slice(0, 4); Net.wantKey = (q.get("k") || "").replace(/[^a-z0-9]/g, "").slice(0, 16); showOnline(); openOverlay(`<h2>초대 도착!</h2><p>${from ? `<b>${from}</b>님이 ` : ""}방귀 대결에 초대했어요. 들어가는 중…</p>`, [["취소", "alt", () => { Net.wantJoin = null; closeOverlay(); }]]); history.replaceState(null, "", location.pathname); } }
 requestAnimationFrame(frame);
 </script>

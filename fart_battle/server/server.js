@@ -46,14 +46,18 @@ let nextId = 1;
 
 function send(c, msg) { if (c && c.ws.readyState === 1) c.ws.send(JSON.stringify(msg)); }
 function cleanName(s) { s = String(s || "").replace(/[\u0000-\u001f<>&"'`]/g, "").trim().slice(0, 12); return s || "뿡뿡이"; }
+function cleanTitle(s, fallback) { s = String(s || "").replace(/[\u0000-\u001f<>&"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 20); return s || fallback; }
+function cleanPw(s) { return String(s || "").replace(/\s/g, "").slice(0, 8); }
+function newKey() { let k = ""; for (let i = 0; i < 10; i++) k += "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)]; return k; }
 function cosId(v) { v = String(v || ""); return /^[a-z_]{0,12}$/.test(v) ? v : ""; }
 function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; for (;;) { let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; if (!rooms.has(c)) return c; } }
 function roomList() {
   return [...rooms.values()].filter(r => r.public).sort((a, b) => a.created - b.created).slice(0, 30)
-    .map(r => { const h = clients.get(r.host); return { code: r.code, name: h ? h.name : "?", fighter: h ? h.fighter : "puang" }; });
+    .map(r => { const h = clients.get(r.host); return { code: r.code, title: r.title, locked: !!r.pw, name: h ? h.name : "?", fighter: h ? h.fighter : "puang", age: Math.floor((Date.now() - r.created) / 1000) }; });
 }
 let lobbyDirty = false;
 function markLobby() { lobbyDirty = true; }
+setInterval(() => { if (rooms.size) lobbyDirty = true; }, 5000); // 대기 시간 표시 갱신
 setInterval(() => {
   if (!lobbyDirty) return; lobbyDirty = false;
   const msg = { t: "lobby", online: clients.size, rooms: roomList(), waiting: queue.length };
@@ -65,11 +69,12 @@ function leaveWaiting(c) {
   if (c.queued) { queue = queue.filter(id => id !== c.id); c.queued = false; markLobby(); }
 }
 function startMatch(host, guest) {
+  const room = host.room && rooms.get(host.room), title = room ? room.title : "";
   leaveWaiting(host); leaveWaiting(guest);
   host.match = guest.id; guest.match = host.id;
   const seed = Math.floor(Math.random() * 1e9);
-  send(host, { t: "start", role: "host", opp: { name: guest.name, fighter: guest.fighter, beam: guest.beam || "", hat: guest.hat || "" }, seed });
-  send(guest, { t: "start", role: "guest", opp: { name: host.name, fighter: host.fighter, beam: host.beam || "", hat: host.hat || "" }, seed });
+  send(host, { t: "start", role: "host", title, opp: { name: guest.name, fighter: guest.fighter, beam: guest.beam || "", hat: guest.hat || "" }, seed });
+  send(guest, { t: "start", role: "guest", title, opp: { name: host.name, fighter: host.fighter, beam: host.beam || "", hat: host.hat || "" }, seed });
   markLobby();
 }
 function endMatch(c, why) {
@@ -95,20 +100,23 @@ wss.on("connection", ws => {
       case "ping": send(c, { t: "pong", at: m.at }); break;
       case "create": { // 방 만들기: public=true 면 목록에 공개, false 면 코드로만 입장
         if (c.match) return; leaveWaiting(c);
-        const code = newCode(); rooms.set(code, { code, public: !!m.public, host: c.id, created: Date.now() }); c.room = code;
-        send(c, { t: "room", code, public: !!m.public }); markLobby(); break;
+        // public=true: 로비 목록에 방 제목으로 뜸. pw 가 있으면 🔒 비밀방(비밀번호 입장). 초대 링크(key)는 비밀번호 없이 입장
+        const code = newCode(), title = cleanTitle(m.title, c.name + "의 방"), pw = m.public ? cleanPw(m.pw) : "", key = newKey();
+        rooms.set(code, { code, public: !!m.public, title, pw, key, host: c.id, created: Date.now() }); c.room = code;
+        send(c, { t: "room", code, public: !!m.public, title, pw, key }); markLobby(); break;
       }
-      case "join": { // 코드 입장 / 목록에서 입장
+      case "join": { // 코드 입장 / 목록에서 입장 (방 제목은 start 메시지로 양쪽에 전달)
         if (c.match) return;
         const code = String(m.code || "").toUpperCase().trim(), r = rooms.get(code), h = r && clients.get(r.host);
         if (!r || !h || h === c) { send(c, { t: "error", msg: "방을 찾을 수 없어요 (이미 시작했거나 닫힌 방)" }); return; }
+        if (r.pw && String(m.key || "") !== r.key && cleanPw(m.pw) !== r.pw) { send(c, { t: "need_pw", code, title: r.title, wrong: m.pw != null }); return; }
         startMatch(h, c); break;
       }
       case "quick": { // 랜덤 매칭: 대기열 상대 → 공개방 → 없으면 대기
         if (c.match) return; leaveWaiting(c);
         const other = queue.map(id => clients.get(id)).find(o => o && o !== c && !o.match);
         if (other) { startMatch(other, c); return; }
-        const open = [...rooms.values()].filter(r => r.public).sort((a, b) => a.created - b.created)[0];
+        const open = [...rooms.values()].filter(r => r.public && !r.pw).sort((a, b) => a.created - b.created)[0];
         if (open && clients.get(open.host)) { startMatch(clients.get(open.host), c); return; }
         queue.push(c.id); c.queued = true; send(c, { t: "queued" }); markLobby(); break;
       }
