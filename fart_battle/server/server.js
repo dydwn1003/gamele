@@ -36,7 +36,7 @@ const server = http.createServer((req, res) => {
   else if (url === "/icon.svg") { res.writeHead(200, { "content-type": "image/svg+xml" }); res.end(ICON); }
   else if (url === "/api/fly/top" && req.method === "GET") flyTop(req, res);
   else if (url === "/api/fly" && req.method === "POST") flyPost(req, res);
-  else if (url === "/health") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: true, online: clients.size, rooms: rooms.size })); }
+  else if (url === "/health") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: true, online: clients.size, rooms: rooms.size, rank: UP_URL && UP_TOKEN ? "upstash" : "memory" })); }
   else { res.writeHead(404); res.end(); }
 });
 
