@@ -1739,12 +1739,17 @@ const PROMO = { title: "저승사자 키우기", sub: "방귀 대결 개발자�
 //  pc-left  PC 왼쪽 아래 배너    720×405  (16:9)
 const BANNER_IMG = __BANNERS__;
 // 움직이는 GIF: 저승사자 키우기 사이트(dydwn1003.github.io 저장소의 banner 폴더)에서 불러옴. 없거나 실패하면 위 이미지로.
-const BANNER_URL = { "pc-right": "https://dydwn1003.github.io/banner/banner_720x960.gif", "pc-left": "https://dydwn1003.github.io/banner/banner_720x405.gif", "m-title": "https://dydwn1003.github.io/banner/banner_1200x200.gif", "m-result": "https://dydwn1003.github.io/banner/banner_1200x200.gif" };
+// 순서대로 시도: 사이트 주소 → 같은 곳에 함께 올린 파일(claude.ai 아티팩트는 외부 이미지를 막음) → 게임에 넣어 둔 정지 이미지
+const GIF_FILE = { "pc-right": "banner_720x960.gif", "pc-left": "banner_720x405.gif", "m-title": "banner_1200x200.gif", "m-result": "banner_1200x200.gif" };
+const BANNER_URL = {}; for (const k in GIF_FILE) BANNER_URL[k] = ["https://dydwn1003.github.io/banner/" + GIF_FILE[k], "banner/" + GIF_FILE[k]];
 function bannerImg(slot, ratio) {
   const src = BANNER_IMG[slot] || (slot === "m-result" ? BANNER_IMG["m-title"] : null), url = BANNER_URL[slot]; if (!src && !url) return null; // 결과 화면은 타이틀 띠 배너를 같이 씀
   const a = document.createElement("button"); a.type = "button"; a.className = "banner-img"; a.style.aspectRatio = ratio; a.setAttribute("aria-label", PROMO.title);
   const img = new Image(); img.alt = PROMO.title; a.appendChild(img);
-  if (url && location.protocol !== "file:") { img.onerror = () => { img.onerror = null; if (src) img.src = src; else a.remove(); }; img.src = url; } else if (src) img.src = src;
+  if (slot.startsWith("pc")) img.loading = "lazy"; // 폰에선 숨겨진 PC 배너를 안 받음
+  const chain = (url && location.protocol !== "file:" ? url.slice() : []).concat(src ? [src] : []);
+  const next = () => { const u = chain.shift(); if (u) img.src = u; else a.remove(); };
+  img.onerror = next; next();
   a.onclick = () => { audioInit(); play("click"); if (PROMO.url) window.open(PROMO.url, "_blank", "noopener"); };
   return a;
 }
