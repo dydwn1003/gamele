@@ -3070,7 +3070,9 @@ function applyCos(d, cos) {
 function myCos() { return Save.equip || { beam: "", hat: "" }; }
 // 플레이어가 고르는 캐릭터: 모습·특성은 그대로, 능력치는 균형 잡힌 play 값
 function playDef(id) { const base = [PLAYER, ...OPPONENTS].find(x => x.id === id) || PLAYER; return Object.assign({}, base, base.play || {}); }
-function charUnlocked(id) { return id === PLAYER.id || (Save.wins[id] || 0) > 0; }
+function charUnlocked(id) { return id === PLAYER.id || (Save.wins[id] || 0) > 0 || (Save.ownedChars || []).includes(id); }
+// 캐릭터 가격 (리그 뒤쪽일수록 비쌈, 보스 +100). 리그에서 이기면 공짜로 해금
+function charPrice(id) { const i = OPPONENTS.findIndex(o => o.id === id); if (i < 0) return 0; return 200 + i * 50 + (OPPONENTS[i].boss ? 100 : 0); }
 const VS = { p1: "puang", p2: "kid" };
 function newBattle(mode, oppIndex, demo) {
   const opp = OPPONENTS[oppIndex];
@@ -3961,10 +3963,16 @@ function showChars(mode) {
     const bar = (lab, v) => `<span>${lab}</span><div class="bar"><i style="width:${Math.round(Math.max(0.08, Math.min(1, v)) * 100)}%"></i></div>`;
     info.innerHTML = open
       ? `<h3 style="color:${base.beam[0]}">${base.name}</h3><span class="tr">특성 · ${base.trait.name}</span><p>${base.trait.desc}</p><div class="bars">${bar("파워", (d.power - 0.6) / 0.6)}${bar("조절", (d.control - 0.7) / 0.6)}${bar("회복", (d.gas_regen - 6) / 6)}</div>`
-      : `<h3 style="color:#8A8496">???</h3><p>리그 ${i}번째 상대를 이기면 해금</p>`;
+      : `<h3 style="color:#8A8496">${base.name}</h3><span class="tr" style="color:#8A8496">특성 · ${base.trait.name}</span><p>${base.trait.desc}</p><p>리그 ${i}번째 상대를 이기거나 코인으로 구매</p>`;
     row.appendChild(info);
-    const b = document.createElement("button"); b.className = "btn"; b.disabled = !open; b.textContent = open && base.id === cur && charMode === "me" ? "선택됨" : "선택";
+    const b = document.createElement("button"); b.className = "btn"; const price = charPrice(base.id), coins = Save.coins || 0;
+    b.disabled = !open && coins < price; b.textContent = !open ? `${price} 코인으로 구매 (보유 ${coins})` : base.id === cur && charMode === "me" ? "선택됨" : "선택";
     b.onclick = () => {
+      if (!open) {
+        if ((Save.coins || 0) < price) return;
+        openOverlay(`<h2>${base.name} 구매</h2><p style="text-align:center">${price} 코인을 써서 「${base.trait.name}」 캐릭터를 살까요?</p><p class="coin">보유 ${Save.coins} → ${Save.coins - price}</p>`, [["구매하기", "", () => { Save.coins -= price; Save.ownedChars = (Save.ownedChars || []).concat(base.id); if (charMode === "me") Save.char = base.id; writeSave(); play("win"); showChars(charMode); }], ["취소", "alt", () => closeOverlay()]]);
+        return;
+      }
       play("click");
       if (charMode === "vs1") { VS.p1 = base.id; showChars("vs2"); return; }
       if (charMode === "vs2") { VS.p2 = base.id; play("big"); startBattle("versus", 0); return; }
