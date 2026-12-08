@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>방귀 대결</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9,7 +10,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body { font-family: "Noto Sans KR", system-ui, sans-serif; }
-#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#game { position: fixed; top: 0; left: 0; display: block; }
 .screen { position: fixed; inset: 0; left: var(--colL, 0px); right: var(--colL, 0px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding-block: max(28px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
 .title-logo { font-family: "Jua", "Noto Sans KR", sans-serif; font-size: clamp(56px, 16vw, 92px); color: var(--accent); -webkit-text-stroke: 3px #5A1F5A; paint-order: stroke fill; text-shadow: 0 6px 0 #5A1F5A; margin: 0; animation: wob 2.4s ease-in-out infinite; }
 .title-sub { font-family: "Jua", sans-serif; font-size: clamp(26px, 8vw, 40px); color: var(--pink); margin: -6px 0 0; }
@@ -2903,14 +2904,17 @@ function sideLayout(vw, vh) {
 const cv = document.getElementById("game");
 let ctx = cv.getContext("2d");
 let W = 720, H = 1280, SC = 1, OFF = { x: 0, y: 0 };
+let DPR = 1;
 function resize() {
-  const dpr = Math.min(VQ.q <= 0.55 ? 1 : 1.5, window.devicePixelRatio || 1), vw = innerWidth, vh = innerHeight; VQ.dprLow = VQ.q <= 0.55;
+  const vw = innerWidth, vh = innerHeight; VQ.dprLow = VQ.q <= 0.55;
   W = 720; H = Math.round(720 * vh / vw); H = Math.max(1080, Math.min(1700, H));
   SC = Math.min(vw / W, vh / H);
-  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.scale(dpr, dpr);
+  // 해상도: 기기 배율과 1.5 중 작은 값, 그리고 게임 1칸이 화면 1픽셀을 넘지 않게 (느리면 1배)
+  DPR = Math.max(0.75, Math.min(VQ.q <= 0.55 ? 1 : 1.5, window.devicePixelRatio || 1, Math.max(1, 1 / SC)));
   OFF = { x: (vw - W * SC) / 2, y: (vh - H * SC) / 2 };
+  const colW = Math.ceil(W * SC);
+  cv.style.left = Math.floor(OFF.x) + "px"; cv.style.width = colW + "px"; cv.style.height = vh + "px";
+  cv.width = Math.round(colW * DPR); cv.height = Math.round(vh * DPR);
   sideLayout(vw, vh);
 }
 addEventListener("resize", resize);
@@ -3454,14 +3458,15 @@ function drawStageBack(g, T, HZ, t) {
 // 배경 캐시: 테마마다 한 번 그려 두고 매 프레임 그림 한 장으로 붙임 (렉 방지)
 const BG = { key: "", back: null, front: null, X0: -80, Y0: -820, W: 880, H: 1660, baking: false };
 function stageCache(g, T, HZ) {
-  const key = g.theme + (ART.rough ? "r" : "s");
+  // 화면 해상도에 맞춰 구워 두기 (매 프레임 축소하지 않게)
+  const sc = Math.min(1, Math.round(DPR * SC * layout(g).s * 20) / 20 || 1), key = g.theme + (ART.rough ? "r" : "s") + sc;
   if (BG.key === key && BG.back) return BG;
-  const mk = () => { const c = document.createElement("canvas"); c.width = BG.W; c.height = BG.H; return c; };
-  if (!BG.back) { BG.back = mk(); BG.front = mk(); }
+  const mk = () => { const c = document.createElement("canvas"); c.width = Math.ceil(BG.W * sc); c.height = Math.ceil(BG.H * sc); return c; };
+  BG.back = mk(); BG.front = mk(); BG.sc = sc;
   const saved = ctx, sb = ART.boil; BG.baking = true; ART.boil = 0;
   try {
     for (const [cvs, back] of [[BG.back, true], [BG.front, false]]) {
-      const x = cvs.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, BG.W, BG.H); x.translate(-BG.X0, -BG.Y0); ctx = x; CR.on = ART.rough;
+      const x = cvs.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cvs.width, cvs.height); x.scale(sc, sc); x.translate(-BG.X0, -BG.Y0); ctx = x; CR.on = ART.rough;
       if (back) {
         drawStageBack(g, T, HZ, 0);
         CR.on = false;
@@ -3498,7 +3503,7 @@ function drawStageFX(g, T, t) {
 function drawArena(g) {
   const t = g.t, l = g.logic;
   const HZ = ARENA.horizon, TH = THEMES[g.theme] || THEMES.forest;
-  { const C = stageCache(g, TH, HZ); ctx.drawImage(C.back, C.X0, C.Y0); }
+  { const C = stageCache(g, TH, HZ); ctx.drawImage(C.back, C.X0, C.Y0, C.W, C.H); }
   drawStageDyn(g, TH, HZ, t);
   drawCrowd(g, t);
   drawBossFx(g, t);
@@ -3506,7 +3511,7 @@ function drawArena(g) {
   // 동물: 뒤(1) 먼저, 앞(0) 나중
   for (const s of [1, 0]) { const p = SPOT[s]; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s === 0 ? p.s : -p.s, p.s); drawCritter(g.defs[s], g.st[s], t + s * 1.3); ctx.restore(); }
   drawGimmick(g, t);
-  ctx.drawImage(BG.front, BG.X0, BG.Y0);
+  ctx.drawImage(BG.front, BG.X0, BG.Y0, BG.W, BG.H);
   drawStageFX(g, TH, t);
   // 모으기 오라
   for (let s = 0; s < 2; s++) {
@@ -4555,13 +4560,15 @@ const VIG = { c: null, h: 0 };
 const PAPER = (() => { try { const c = document.createElement("canvas"); c.width = c.height = 180; const x = c.getContext("2d"); for (let i = 0; i < 2600; i++) { const v = Math.random() < 0.5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${0.025 + Math.random() * 0.05})`; x.fillRect(Math.random() * 180, Math.random() * 180, 1 + Math.random() * 2, 1 + Math.random() * 2); } for (let i = 0; i < 40; i++) { x.strokeStyle = "rgba(60,40,30,0.05)"; x.lineWidth = 1; x.beginPath(); const sx = Math.random() * 180, sy = Math.random() * 180; x.moveTo(sx, sy); x.lineTo(sx + 20 + Math.random() * 30, sy + (Math.random() - 0.5) * 8); x.stroke(); } return c; } catch (e) { return null; } })();
 let paperPat = null;
 function drawPaper() { if (!ART.rough || !PAPER) return; if (!paperPat) paperPat = ctx.createPattern(PAPER, "repeat"); ctx.fillStyle = paperPat; ctx.fillRect(0, 0, 720, H); }
+let lastDraw = 0;
 function frame(now) {
+  if (now - lastDraw < 1000 / 64) { requestAnimationFrame(frame); return; } lastDraw = now;
   const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; ART.boil = Math.floor(now / 140); if (G && !G.demo && rawDt < 0.5) vfxQuality(rawDt);
   const real = ctx;
   real.setTransform(1, 0, 0, 1, 0, 0);
-  real.clearRect(0, 0, cv.width, cv.height); real.fillStyle = "#2A2138"; real.fillRect(Math.floor(OFF.x * (cv.width / innerWidth)), 0, Math.ceil(720 * SC * (cv.width / innerWidth)), cv.height);
-  const dpr = cv.width / innerWidth;
-  real.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OFF.x, dpr * OFF.y);
+  real.fillStyle = "#2A2138"; real.fillRect(0, 0, cv.width, cv.height);
+  const ox = OFF.x - Math.floor(OFF.x);
+  real.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * ox, DPR * OFF.y);
   real.save(); real.beginPath(); real.rect(0, -OFF.y / SC, 720, innerHeight / SC); real.clip();
   if (G && G.mode === "fly") { updateFly(G, dt); drawFly(G); }
   else if (G) { update(G, dt); drawBattle(G); netHostSend(G, dt); }
