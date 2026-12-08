@@ -9,6 +9,11 @@
 <style>
 /* 단일 테마: 밤 보랏빛 + 숲 (게임 화면) */
 :root { --bg: #2A2138; --panel: #3A2E4F; --panel2: #4A3D63; --dark: #221A2E; --accent: #FFD25F; --pink: #FF5FD2; --text: #FFF5E9; --sub: #B9B5B0; color-scheme: dark; }
+/* 삼성 인터넷·크롬 등의 "강제 다크 모드" 방지: 페이지가 자체 다크 테마를 가진다고 알려주면 색을 바꾸지 않음 (색은 그대로) */
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #2A2138; --panel: #3A2E4F; --panel2: #4A3D63; --dark: #221A2E; --accent: #FFD25F; --pink: #FF5FD2; --text: #FFF5E9; --sub: #B9B5B0; color-scheme: dark; }
+  html, body { background-color: #2A2138; color: #FFF5E9; }
+}
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body { font-family: "Noto Sans KR", system-ui, sans-serif; }
