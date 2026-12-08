@@ -34,9 +34,56 @@ const server = http.createServer((req, res) => {
     });
   } else if (url === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json" }); res.end(MANIFEST); }
   else if (url === "/icon.svg") { res.writeHead(200, { "content-type": "image/svg+xml" }); res.end(ICON); }
+  else if (url === "/api/fly/top" && req.method === "GET") flyTop(req, res);
+  else if (url === "/api/fly" && req.method === "POST") flyPost(req, res);
   else if (url === "/health") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: true, online: clients.size, rooms: rooms.size })); }
   else { res.writeHead(404); res.end(); }
 });
+
+// ───── 방귀 로켓 랭킹 ─────
+// 저장: UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN 이 있으면 Upstash Redis(무료, 영구 저장)에,
+//       없으면 서버 메모리 + 파일(FLY_FILE). 무료 Render 는 잠들거나 재배포하면 파일이 지워져 랭킹이 초기화됨.
+const FLY_MAX_M = 5000, FLY_TOP = 50;
+const FLY_FILE = process.env.FLY_FILE || path.join(__dirname, "fly_rank.json");
+const UP_URL = (process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/$/, ""), UP_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || "";
+const flyMem = new Map(); // id → { n: 이름, m: 거리 }
+try { for (const [id, v] of Object.entries(JSON.parse(fs.readFileSync(FLY_FILE, "utf8")))) flyMem.set(id, v); } catch (e) {}
+let flySaveT = null;
+function flySaveSoon() { if (flySaveT) return; flySaveT = setTimeout(() => { flySaveT = null; fs.writeFile(FLY_FILE, JSON.stringify(Object.fromEntries(flyMem)), () => {}); }, 2000); }
+async function redis(cmds) { // Upstash REST pipeline
+  const r = await fetch(UP_URL + "/pipeline", { method: "POST", headers: { authorization: "Bearer " + UP_TOKEN, "content-type": "application/json" }, body: JSON.stringify(cmds) });
+  if (!r.ok) throw new Error("redis " + r.status); return (await r.json()).map(x => x.result);
+}
+async function flySubmit(id, name, m) {
+  if (UP_URL && UP_TOKEN) { await redis([["ZADD", "fly", "GT", String(m), id], ["HSET", "fly:name", id, name]]); return; }
+  const cur = flyMem.get(id); if (!cur || m > cur.m || cur.n !== name) { flyMem.set(id, { n: name, m: Math.max(m, cur ? cur.m : 0) }); flySaveSoon(); }
+}
+async function flyBoard(id) {
+  if (UP_URL && UP_TOKEN) {
+    const [top, total, rank, mine] = await redis([["ZREVRANGE", "fly", "0", String(FLY_TOP - 1), "WITHSCORES"], ["ZCARD", "fly"], ["ZREVRANK", "fly", id || "-"], ["ZSCORE", "fly", id || "-"]]);
+    const ids = []; for (let i = 0; i < top.length; i += 2) ids.push(top[i]);
+    const names = ids.length ? (await redis([["HMGET", "fly:name", ...ids]]))[0] : [];
+    return { top: ids.map((x, i) => ({ n: names[i] || "?", m: Number(top[i * 2 + 1]), me: x === id })), total, rank: rank == null ? null : rank + 1, best: mine == null ? null : Number(mine) };
+  }
+  const all = [...flyMem.entries()].sort((a, b) => b[1].m - a[1].m), i = all.findIndex(e => e[0] === id);
+  return { top: all.slice(0, FLY_TOP).map(([x, v]) => ({ n: v.n, m: v.m, me: x === id })), total: all.length, rank: i < 0 ? null : i + 1, best: i < 0 ? null : all[i][1].m };
+}
+const flyLast = new Map(); // 같은 기기에서 너무 자주 올리기 방지
+function json(res, code, obj) { res.writeHead(code, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); }
+function flyTop(req, res) {
+  const id = new URL(req.url, "http://x").searchParams.get("id") || "";
+  flyBoard(/^[a-z0-9]{8,24}$/.test(id) ? id : "").then(b => json(res, 200, b), e => json(res, 500, { error: String(e.message || e) }));
+}
+function flyPost(req, res) {
+  let body = ""; req.on("data", d => { body += d; if (body.length > 2048) req.destroy(); });
+  req.on("end", () => {
+    let d; try { d = JSON.parse(body); } catch (e) { return json(res, 400, { error: "bad json" }); }
+    const id = String(d.id || ""), m = Math.round(Number(d.m) * 10) / 10, name = cleanName(d.name);
+    if (!/^[a-z0-9]{8,24}$/.test(id) || !(m > 0 && m <= FLY_MAX_M)) return json(res, 400, { error: "bad score" });
+    const now = Date.now(); if (now - (flyLast.get(id) || 0) < 1500) return json(res, 429, { error: "too fast" }); flyLast.set(id, now);
+    flySubmit(id, name, m).then(() => flyBoard(id)).then(b => json(res, 200, b), e => json(res, 500, { error: String(e.message || e) }));
+  });
+}
 
 // ───── 로비 상태 ─────
 const clients = new Map(); // id → client { id, ws, name, fighter, room, queued, match }

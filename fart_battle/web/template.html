@@ -113,6 +113,15 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
 @keyframes wrd { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 @media (prefers-reduced-motion: reduce) { .wr-q, .wr-dots::after { animation: none; } }
 .wr-x { font: 400 30px "Jua", sans-serif; color: #FF8FB8; }
+.fly-rank { text-align: center; margin: 0; font-size: 16px; color: #FFE98A; }
+.rank-box { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
+.rank-me { margin: 0; text-align: center; color: #FFE98A; font-size: 16px; }
+.rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rank-list li { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 12px; padding: 8px 12px; }
+.rank-list li.me { box-shadow: 0 0 0 3px var(--accent) inset; background: #4A3B66; }
+.rank-list .rk { width: 32px; text-align: center; font: 400 20px "Jua", sans-serif; color: var(--sub); flex: none; }
+.rank-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.rank-list b { font: 400 20px "Jua", sans-serif; color: #FFE98A; }
 .wr-note { text-align: center; margin: 0; font-size: 15px; line-height: 1.6; }
 .wr-msg textarea { width: 100%; box-sizing: border-box; resize: none; border: 0; border-radius: 12px; padding: 10px 12px; background: rgba(0,0,0,0.3); color: #EDE8F6; font: 500 13px/1.5 "Noto Sans KR", sans-serif; user-select: text; -webkit-user-select: text; }
 .on-room .btn { width: auto; min-height: 48px; padding: 0 18px; font-size: 18px; flex: none; }
@@ -2451,10 +2460,36 @@ function updateFly(g, dt) {
 }
 function flyDone(g) {
   const F = g.fly; if (F.phase === "done") return; F.phase = "done";
-  const m = F.x / PXM, best = Save.flyBest || 0, rec = m > best, coins = Math.min(150, Math.floor(m / 4));
+  // 코인: 거리 5m 마다 1코인 + 신기록이면 (새 기록 - 기존 기록) m 만큼 추가
+  const m = F.x / PXM, best = Save.flyBest || 0, rec = m > best, base = Math.floor(m / FLY_COIN_M), bonus = rec ? Math.floor(m - best) : 0, coins = base + bonus;
   if (rec) Save.flyBest = m; Save.coins = (Save.coins || 0) + coins; writeSave(); play(rec ? "win" : "click");
-  setTimeout(() => openOverlay(`<h2>${m.toFixed(1)}m!</h2><p style="text-align:center">${rec ? '<span class="good">새 기록!</span>' : `최고 기록 ${best.toFixed(1)}m`} · 최고 높이 ${(F.maxH / PXM).toFixed(1)}m</p><p class="coin">+${coins} 코인</p>`, [["다시 날리기", "", () => startFly()], ["메뉴로", "alt", () => showTitle()]], true), 600);
+  const coinHtml = `<p class="coin">+${coins} 코인</p><p class="muted" style="text-align:center;margin-top:-6px">거리 ${base}${bonus ? ` + 신기록 보너스 ${bonus} (기존 ${best.toFixed(1)}m → ${m.toFixed(1)}m)` : ""} · 보유 ${Save.coins}</p>`;
+  const rankHtml = rankOK() ? `<p class="fly-rank" id="fly-rank">랭킹 불러오는 중…</p>` : "";
+  setTimeout(() => {
+    openOverlay(`<h2>${m.toFixed(1)}m!</h2><p style="text-align:center">${rec ? '<span class="good">새 기록!</span>' : `최고 기록 ${best.toFixed(1)}m`} · 최고 높이 ${(F.maxH / PXM).toFixed(1)}m</p>${coinHtml}${rankHtml}`, [["다시 날리기", "", () => startFly()], ["🏆 랭킹 보기", "alt", () => showFlyRank()], ["메뉴로", "alt", () => showTitle()]], true);
+    if (rankOK()) flyRankApi("POST", { id: myPid(), name: Save.nick || "뿡뿡이", m: Save.flyBest }).then(b => { const el = $("fly-rank"); if (el && b && b.rank) el.innerHTML = `🏆 전체 <b>${b.rank}위</b> / ${b.total}명 · 내 최고 ${b.best.toFixed(1)}m`; }).catch(() => { const el = $("fly-rank"); if (el) el.textContent = "랭킹 서버에 연결하지 못했어요"; });
+  }, 600);
 }
+// ───── 방귀 로켓 랭킹 (게임 서버에 최고 기록 저장) ─────
+const FLY_COIN_M = 5;
+function rankOK() { return !!netUrl() && !new URLSearchParams(location.search).get("server"); }
+function myPid() { if (!/^[a-z0-9]{12,24}$/.test(Save.pid || "")) { let k = ""; for (let i = 0; i < 16; i++) k += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]; Save.pid = k; writeSave(); } return Save.pid; }
+function flyRankApi(method, body) {
+  const u = method === "GET" ? "/api/fly/top?id=" + myPid() : "/api/fly";
+  return fetch(u, method === "GET" ? { cache: "no-store" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+}
+function showFlyRank() {
+  if (!rankOK()) { openOverlay(`<h2>🏆 방귀 로켓 랭킹</h2><p>랭킹은 공식 게임 주소에서 볼 수 있어요.</p><p><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${ONLINE_SITE}" target="_blank" rel="noopener">게임 주소로 가기 ›</a></p>`, [["닫기", "alt", () => G && G.mode === "fly" && G.fly.phase === "done" ? flyDoneAgain() : closeOverlay()]]); return; }
+  openOverlay(`<h2>🏆 방귀 로켓 랭킹</h2><div id="rank-box" class="rank-box"><p class="muted">불러오는 중…</p></div>`, [["다시 날리기", "", () => startFly()], ["메뉴로", "alt", () => showTitle()]]);
+  const done = b => {
+    const box = $("rank-box"); if (!box) return;
+    if (!b.top.length) { box.innerHTML = `<p class="muted">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</p>`; return; }
+    box.innerHTML = `<p class="rank-me">${b.rank ? `내 순위 <b>${b.rank}위</b> / ${b.total}명 · 최고 ${b.best.toFixed(1)}m` : `전체 ${b.total}명 · 한 번 날리면 내 순위가 떠요`}</p><ol class="rank-list">${b.top.map((r, i) => `<li class="${r.me ? "me" : ""}"><span class="rk">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="nm">${escH(r.n)}</span><b>${r.m.toFixed(1)}m</b></li>`).join("")}</ol>`;
+  };
+  // 내 기록이 서버에 아직 없으면 먼저 올림
+  (Save.flyBest ? flyRankApi("POST", { id: myPid(), name: Save.nick || "뿡뿡이", m: Save.flyBest }).catch(() => flyRankApi("GET")) : flyRankApi("GET")).then(done).catch(() => { const box = $("rank-box"); if (box) box.innerHTML = `<p class="bad">랭킹 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.</p>`; });
+}
+function flyDoneAgain() { closeOverlay(); showTitle(); }
 function drawFly(g) {
   const F = g.fly, GS = H - 360, sh = g.shake * 10, ox = 200 - F.camX + (Math.random() - 0.5) * sh, oy = GS - F.camY + (Math.random() - 0.5) * sh;
   let gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#7EC8F2"); gr.addColorStop(1, "#E8F6FF"); ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, H);

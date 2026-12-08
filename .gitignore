@@ -39,3 +39,4 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+fart_battle/server/fly_rank.json

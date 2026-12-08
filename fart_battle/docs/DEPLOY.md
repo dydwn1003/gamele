@@ -24,3 +24,11 @@
 - 게임을 고치고 GitHub 에 푸시하면 Render 가 자동으로 다시 배포해요.
 - claude.ai 아티팩트 링크에서는 온라인 대전이 안 되고, 이 Render 주소에서만 돼요.
 - 다른 곳(Fly.io, Railway, 내 서버 등)도 `node fart_battle/server/server.js` + `PORT` 환경변수면 그대로 돼요.
+
+## 방귀 로켓 랭킹을 영구 저장하기 (Upstash, 무료)
+랭킹은 지금 서버 안에 저장돼요. 무료 Render 는 잠들거나 다시 배포하면 저장 파일이 지워져서 **랭킹이 초기화**될 수 있어요.
+계속 남기려면:
+1. https://upstash.com 에 가입 → **Create Database** (Redis, 무료, 지역은 가까운 곳).
+2. 만든 DB 화면의 **REST API** 칸에서 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` 두 값을 복사.
+3. Render → `fart-battle` 서비스 → **Environment** → 위 두 이름으로 값을 추가 → 저장하면 자동 재시작.
+이후 랭킹은 Upstash 에 저장돼 서버가 잠들어도 유지돼요.
