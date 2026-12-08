@@ -10,7 +10,7 @@
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body { font-family: "Noto Sans KR", system-ui, sans-serif; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-block: max(28px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
+.screen { position: fixed; inset: 0; left: var(--colL, 0px); right: var(--colL, 0px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding-block: max(28px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
 .title-logo { font-family: "Jua", "Noto Sans KR", sans-serif; font-size: clamp(56px, 16vw, 92px); color: var(--accent); -webkit-text-stroke: 3px #5A1F5A; paint-order: stroke fill; text-shadow: 0 6px 0 #5A1F5A; margin: 0; animation: wob 2.4s ease-in-out infinite; }
 .title-sub { font-family: "Jua", sans-serif; font-size: clamp(26px, 8vw, 40px); color: var(--pink); margin: -6px 0 0; }
 @keyframes wob { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
@@ -91,7 +91,28 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
   #title .btn { min-height: 54px; font-size: 18px !important; }
   #title .promo svg { width: 42px; height: 42px; } #title .promo-t b { font-size: 18px; }
 }
-.promo { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
+/* 넓은 화면(PC): 양옆 패널 */
+body { background: radial-gradient(circle at 20% 15%, #3A2E5F 0, #1C1428 55%); }
+.side { position: fixed; top: 0; bottom: 0; box-sizing: border-box; padding: 32px 28px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; color: var(--text); }
+.side h3 { font-family: "Jua", sans-serif; font-weight: 400; color: var(--accent); font-size: 24px; margin: 10px 0 0; }
+.side-logo { font-family: "Jua", sans-serif; font-size: 54px; color: var(--accent); -webkit-text-stroke: 2px #5A1F5A; paint-order: stroke fill; text-shadow: 0 5px 0 #5A1F5A; }
+.side-p { margin: 0; color: #DCD6E8; font-size: 15px; line-height: 1.6; }
+.side-ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; color: #EDE8F6; }
+.side-ul .g { color: #7BE85F; }
+kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px; box-shadow: 0 2px 0 #221A2E; margin-left: 4px; }
+.side-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.side-stats div { background: rgba(255,255,255,0.07); border-radius: 12px; padding: 10px 12px; }
+.side-stats b { display: block; font-family: "Jua", sans-serif; font-weight: 400; font-size: 24px; color: #FFE98A; }
+.side-stats span { font-size: 12px; color: var(--sub); }
+.banner-img { display: block; flex-shrink: 0; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; cursor: pointer; background: #221A2E; box-shadow: 0 0 0 2px rgba(255,255,255,0.15) inset; }
+.banner-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.promo-big { background: linear-gradient(160deg, #3B2A5A, #5A2A4A); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; box-shadow: 0 0 0 2px rgba(255,255,255,0.15) inset; }
+.promo-big svg { width: 140px; height: 140px; animation: floaty 3s ease-in-out infinite; }
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .promo-big svg { animation: none; } }
+.promo-big .t { font-family: "Jua", sans-serif; font-size: 34px; color: #FFE98A; }
+.promo-big .btn { width: 100%; }
+.promo { flex-shrink: 0; display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
   background: linear-gradient(90deg, #3B2A5A, #5A2A4A); box-shadow: 0 0 0 2px rgba(255,255,255,0.18) inset, 0 4px 0 #1E142C; color: #fff; font-family: "Noto Sans KR", sans-serif; }
 .promo:active { transform: translateY(2px); }
 .promo svg { flex: none; background: rgba(255,255,255,0.08); border-radius: 12px; }
@@ -109,6 +130,25 @@ body { font-family: "Noto Sans KR", system-ui, sans-serif; }
 </style>
 
 <canvas id="game"></canvas>
+
+<aside id="side-l" class="side" hidden>
+  <div class="side-logo">방귀 대결!</div>
+  <p class="side-p">동물들이 엉덩이를 맞대고 방귀 빔으로 밀어내는 대결 게임. 빔이 부딪히는 지점을 상대 엉덩이까지 밀면 승리!</p>
+  <h3>조작법</h3>
+  <ul class="side-ul">
+    <li><b>뿡</b> 버튼을 꾹 누르다 <b class="g">초록</b>에서 떼기 <kbd>Space</kbd></li>
+    <li><b>코 막기</b>로 상대 방귀 막기 <kbd>B</kbd></li>
+    <li>가운데 <b>음식</b>을 클릭하면 특수 효과</li>
+    <li><b>힘겨루기</b>: 원이 맞닿을 때 뿡 버튼</li>
+    <li>완벽한 뿡으로 <b>필살 게이지</b> 채우기</li>
+  </ul>
+  <h3>내 기록</h3>
+  <div id="side-stats" class="side-stats"></div>
+  <div id="side-banner" style="margin-top:auto"></div>
+</aside>
+<aside id="side-r" class="side" hidden>
+  <div id="side-promo"></div>
+</aside>
 
 <div id="title" class="screen">
   <h1 class="title-logo">방귀 대결!</h1>
@@ -2852,6 +2892,14 @@ function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch 
 
 // ───────── 그리기 도구 ─────────
 const VQ = { q: 1, slow: 0, fast: 0, dprLow: false };
+// PC 처럼 넓은 화면: 게임 기둥 양옆에 소개·기록 / 홍보·폰 QR 패널. 화면(메뉴들)은 게임 기둥 폭에 맞춤
+function sideLayout(vw, vh) {
+  const colL = Math.max(0, (vw - 720 * SC) / 2), wide = colL >= 250, L = document.getElementById("side-l"), Rr = document.getElementById("side-r");
+  document.documentElement.style.setProperty("--colL", wide ? colL + "px" : "0px");
+  if (!L || !Rr) return;
+  L.hidden = Rr.hidden = !wide;
+  if (wide) { const w = Math.min(420, colL - 24); for (const el of [L, Rr]) el.style.width = w + "px"; L.style.left = Math.max(0, colL - w - 12) + "px"; Rr.style.left = (vw - colL + 12) + "px"; }
+}
 const cv = document.getElementById("game");
 let ctx = cv.getContext("2d");
 let W = 720, H = 1280, SC = 1, OFF = { x: 0, y: 0 };
@@ -2863,6 +2911,7 @@ function resize() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.scale(dpr, dpr);
   OFF = { x: (vw - W * SC) / 2, y: (vh - H * SC) / 2 };
+  sideLayout(vw, vh);
 }
 addEventListener("resize", resize);
 resize();
@@ -3919,9 +3968,23 @@ const $ = id => document.getElementById(id);
 function overlayOpen() { return !$("overlay").hidden; }
 function closeOverlay() { $("overlay").hidden = true; $("panel").innerHTML = ""; }
 // ───── 내 다른 게임 홍보 배너 (광고 아님) — 주소가 생기면 url 에 넣기 ─────
-const PROMO = { title: "저승사자 키우기", sub: "방귀 대결 개발자의 다른 게임", url: "" };
+const PROMO = { title: "저승사자 키우기", sub: "방귀 대결 개발자의 다른 게임", url: "https://dydwn1003.github.io/get/?src=web" };
+// 배너 이미지 자리 (web/banners/<자리>.png|jpg|gif|webp 를 넣고 빌드하면 들어감)
+//  m-title  모바일 타이틀 아래   1200×200 (6:1)
+//  m-result 모바일·PC 결과 화면  1200×200 (6:1)
+//  pc-right PC 오른쪽 큰 배너    720×960  (3:4)
+//  pc-left  PC 왼쪽 아래 배너    720×405  (16:9)
+const BANNER_IMG = {};
+function bannerImg(slot, ratio) {
+  const src = BANNER_IMG[slot]; if (!src) return null;
+  const a = document.createElement("button"); a.type = "button"; a.className = "banner-img"; a.style.aspectRatio = ratio; a.setAttribute("aria-label", PROMO.title);
+  const img = new Image(); img.src = src; img.alt = PROMO.title; a.appendChild(img);
+  a.onclick = () => { audioInit(); play("click"); if (PROMO.url) window.open(PROMO.url, "_blank", "noopener"); };
+  return a;
+}
 const REAPER_SVG = `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M50 6 Q60 18 48 26" fill="none" stroke="#C9CDD8" stroke-width="4" stroke-linecap="round"/><line x1="48" y1="8" x2="44" y2="58" stroke="#8A6A4A" stroke-width="4" stroke-linecap="round"/><path d="M14 58 Q10 30 22 18 Q32 8 42 18 Q50 30 46 58 Z" fill="#2A2238"/><ellipse cx="31" cy="30" rx="10" ry="11" fill="#F4F0FF"/><circle cx="27" cy="29" r="2.4" fill="#1A1A1A"/><circle cx="35" cy="29" r="2.4" fill="#1A1A1A"/><path d="M28 35 Q31 37 34 35" fill="none" stroke="#1A1A1A" stroke-width="1.6" stroke-linecap="round"/><circle cx="25" cy="33" r="2" fill="#FF9FC0" opacity=".7"/><circle cx="37" cy="33" r="2" fill="#FF9FC0" opacity=".7"/></svg>`;
-function promoEl() {
+function promoEl(slot) {
+  const im = bannerImg(slot || "m-result", "6 / 1"); if (im) return im;
   const a = document.createElement("button"); a.className = "promo"; a.type = "button";
   a.innerHTML = `${REAPER_SVG}<span class="promo-t"><b>${PROMO.title}</b><small>${PROMO.sub}</small></span><span class="promo-go">해보기 ›</span>`;
   a.onclick = () => { audioInit(); play("click"); if (PROMO.url) window.open(PROMO.url, "_blank", "noopener"); else { a.querySelector("small").textContent = "곧 공개돼요! 기대해 주세요 👻"; } };
@@ -3930,7 +3993,7 @@ function promoEl() {
 function openOverlay(html, buttons, promo) {
   const p = $("panel"); p.innerHTML = html;
   for (const [label, cls, fn] of buttons) { const b = document.createElement("button"); b.className = "btn " + (cls || ""); b.textContent = label; b.onclick = () => { audioInit(); play("click"); fn(); }; p.appendChild(b); }
-  if (promo) p.appendChild(promoEl());
+  if (promo) p.appendChild(promoEl("m-result"));
   $("overlay").hidden = false;
 }
 function showTitle() {
@@ -3938,7 +4001,7 @@ function showTitle() {
   if (!charUnlocked(Save.char || PLAYER.id)) Save.char = PLAYER.id;
   $("btn-chars").textContent = `내 캐릭터: ${playDef(Save.char || PLAYER.id).name}`;
   $("btn-shop").textContent = `상점 · ${Save.coins || 0}`; $("btn-shop").title = "코인"; $("shop").hidden = true;
-  $("btn-run").textContent = Save.runBest ? `챌린지 런 (최고 ${Save.runBest}단계)` : "뿡 챌린지 런"; $("btn-fly").textContent = Save.flyBest ? `방귀 로켓 (${Save.flyBest.toFixed(0)}m)` : "방귀 로켓";
+  $("btn-run").textContent = Save.runBest ? `챌린지 런 · ${Save.runBest}단계` : "뿡 챌린지 런"; $("btn-fly").textContent = Save.flyBest ? `방귀 로켓 · ${Save.flyBest.toFixed(0)}m` : "방귀 로켓";
   G = newBattle("league", Math.floor(Math.random() * OPPONENTS.length), true);
   $("btn-sound").textContent = Save.sound ? "소리 켜짐" : "소리 꺼짐";
   $("record").textContent = `전적 ${Save.stats.matchWins}승 ${Save.stats.matches - Save.stats.matchWins}패 · 완벽한 뿡 ${Save.stats.perfect}번`;
@@ -4047,7 +4110,20 @@ $("shop-back").onclick = () => { play("click"); showTitle(); };
 function applyArt() { ART.rough = false; $("btn-art").hidden = true; return; $("btn-art").textContent = ART.rough ? "그림체: 투박하게" : "그림체: 부드럽게"; }
 $("btn-art").onclick = () => { audioInit(); play("click"); Save.art = ART.rough ? "smooth" : "rough"; writeSave(); applyArt(); };
 applyArt();
-$("promo-title").appendChild(promoEl());
+$("promo-title").appendChild(promoEl("m-title"));
+// 오른쪽 큰 홍보 카드 + 폰 QR
+{ const big = bannerImg("pc-right", "3 / 4"); if (big) $("side-promo").appendChild(big); else { const box = document.createElement("div"); box.className = "promo-big";
+  box.innerHTML = `${REAPER_SVG}<div class="t">${PROMO.title}</div><p class="side-p">${PROMO.sub}<br>귀여운 저승사자를 키워 보세요!</p>`;
+  const b = document.createElement("button"); b.className = "btn"; b.textContent = "해보기 ›"; b.onclick = () => { audioInit(); play("click"); if (PROMO.url) window.open(PROMO.url, "_blank", "noopener"); else b.textContent = "곧 공개돼요! 👻"; };
+  box.appendChild(b); $("side-promo").appendChild(box); }
+  const small = bannerImg("pc-left", "16 / 9") || promoEl("pc-left-card"); $("side-banner").appendChild(small);
+}
+function sideStats() {
+  const el = document.getElementById("side-stats"); if (!el || el.offsetParent === null) return;
+  const st = Save.stats || {}, items = [["코인", Save.coins || 0], ["전적", `${st.matchWins || 0}승 ${(st.matches || 0) - (st.matchWins || 0)}패`], ["챌린지 런 최고", `${Save.runBest || 0}단계`], ["방귀 로켓 최고", `${(Save.flyBest || 0).toFixed(1)}m`], ["완벽한 뿡", `${st.perfect || 0}번`], ["리그 진행", `${Math.min(Save.unlocked || 1, OPPONENTS.length)}/${OPPONENTS.length}`]];
+  el.innerHTML = items.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
+}
+setInterval(sideStats, 1500); sideStats();
 $("btn-credits").onclick = () => openOverlay(`<h2>소리 출처</h2><p class="muted">방귀 소리는 Wikimedia Commons 의 녹음을 잘라 음량을 맞춘 것이에요. (CC BY-SA 는 같은 조건으로 재배포)</p>
   <p>Flatus.wav, Flatulence.wav — JohnSumisu (CC BY-SA 3.0)</p><p>Menselijke wind.ogg — BeatsByDrProcolHarum (CC BY-SA 4.0)</p><p>Flatulence de Clément.ogg — Clémentgirardotconstand (CC BY-SA 4.0)</p><p>Frt755 1.ogg — Horst Frank (CC BY-SA 3.0)</p><p>Wet fart tummy rumbles.ogg — natalie (퍼블릭 도메인)</p>`, [["닫기", "", () => closeOverlay()]]);
 $("btn-shop").onclick = () => { audioInit(); play("click"); showShop(); };
@@ -4483,11 +4559,13 @@ function frame(now) {
   const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; ART.boil = Math.floor(now / 140); if (G && !G.demo && rawDt < 0.5) vfxQuality(rawDt);
   const real = ctx;
   real.setTransform(1, 0, 0, 1, 0, 0);
-  real.fillStyle = "#2A2138"; real.fillRect(0, 0, cv.width, cv.height);
+  real.clearRect(0, 0, cv.width, cv.height); real.fillStyle = "#2A2138"; real.fillRect(Math.floor(OFF.x * (cv.width / innerWidth)), 0, Math.ceil(720 * SC * (cv.width / innerWidth)), cv.height);
   const dpr = cv.width / innerWidth;
   real.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OFF.x, dpr * OFF.y);
+  real.save(); real.beginPath(); real.rect(0, -OFF.y / SC, 720, innerHeight / SC); real.clip();
   if (G && G.mode === "fly") { updateFly(G, dt); drawFly(G); }
   else if (G) { update(G, dt); drawBattle(G); netHostSend(G, dt); }
+  real.restore();
   requestAnimationFrame(frame);
 }
 window.__game = { VQ, Net, get G() { return G; }, arenaToScreen, foodPos, startBattle, showSelect, showTitle, Save };
