@@ -113,6 +113,11 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
 @media (prefers-reduced-motion: reduce) { .promo-big svg { animation: none; } }
 .promo-big .t { font-family: "Jua", sans-serif; font-size: 34px; color: #FFE98A; }
 .promo-big .btn { width: 100%; }
+.record { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 16px; border-radius: 999px; background: rgba(20,12,30,0.88); box-shadow: 0 0 0 2px rgba(255,255,255,0.18) inset; font-size: 16px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+.record .rk { color: #D8D0E8; font-size: 14px; }
+.record b { font-family: "Jua", sans-serif; font-weight: 400; font-size: 21px; }
+.record .w { color: #7BE85F; } .record .l { color: #FF7B7B; } .record .p { color: #FFE15F; }
+.record i { width: 1px; height: 16px; background: rgba(255,255,255,0.3); }
 .promo { flex-shrink: 0; display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
   background: linear-gradient(90deg, #3B2A5A, #5A2A4A); box-shadow: 0 0 0 2px rgba(255,255,255,0.18) inset, 0 4px 0 #1E142C; color: #fff; font-family: "Noto Sans KR", sans-serif; }
 .promo:active { transform: translateY(2px); }
@@ -160,7 +165,7 @@ kbd { background: #4A3D63; border-radius: 6px; padding: 1px 7px; font-size: 12px
   <button class="btn" id="btn-online" style="background:#5FE8FF;box-shadow:0 6px 0 #2F9AB0">온라인 대전</button>
   <div class="on-row" style="width:min(560px,100%)"><button class="btn" id="btn-run" style="flex:1;background:#FF8FE0;box-shadow:0 6px 0 #B0508F;font-size:19px">뿡 챌린지 런</button><button class="btn" id="btn-fly" style="flex:1;background:#9BE05F;box-shadow:0 6px 0 #5E9A34;font-size:19px">방귀 로켓</button></div>
   <div class="on-row" style="width:min(560px,100%)"><button class="btn ghost" id="btn-sound" style="flex:1">소리 켜짐</button><button class="btn ghost" id="btn-art" style="flex:1">그림체: 투박하게</button></div>
-  <p class="small" id="record"></p>
+  <div id="record" class="record"></div>
   <div id="promo-title" style="width:min(560px,100%)"></div>
   <button class="btn ghost" id="btn-credits" style="min-height:36px;font-size:13px;width:auto;padding:0 14px">소리 출처</button>
 </div>
@@ -4009,7 +4014,8 @@ function showTitle() {
   $("btn-run").textContent = Save.runBest ? `챌린지 런 · ${Save.runBest}단계` : "뿡 챌린지 런"; $("btn-fly").textContent = Save.flyBest ? `방귀 로켓 · ${Save.flyBest.toFixed(0)}m` : "방귀 로켓";
   G = newBattle("league", Math.floor(Math.random() * OPPONENTS.length), true);
   $("btn-sound").textContent = Save.sound ? "소리 켜짐" : "소리 꺼짐";
-  $("record").textContent = `전적 ${Save.stats.matchWins}승 ${Save.stats.matches - Save.stats.matchWins}패 · 완벽한 뿡 ${Save.stats.perfect}번`;
+  { const st = Save.stats, w = st.matchWins || 0, l = (st.matches || 0) - w, on = Save.online || { w: 0, l: 0 };
+    $("record").innerHTML = `<span class="rk">전적</span><b class="w">${w}승</b><b class="l">${l}패</b><i></i><span class="rk">완벽한 뿡</span><b class="p">${st.perfect || 0}</b>` + (on.w + on.l ? `<i></i><span class="rk">온라인</span><b class="w">${on.w}승</b><b class="l">${on.l}패</b>` : ""); }
 }
 function showSelect() {
   $("title").hidden = true; $("select").hidden = false; $("chars").hidden = true; $("online").hidden = true; closeOverlay(); G = null;
